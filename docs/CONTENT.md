@@ -8,6 +8,11 @@
 - [J-FLEC 小学生高学年向け](https://www.j-flec.go.jp/materials/standard_primaryschool_3/)
 - [J-FLEC 高校生向け](https://www.j-flec.go.jp/materials/standard_highschool/)
 
-上記は既存設計で参照した学習テーマの公式資料。本文・画像・問題を転載したものではありません。最終査読は未完了です。
+上記は既存設計で参照した学習テーマの公式資料。本文・画像・問題を転載したものではありません。2026-12-10に告示本文と学年別ルートの関連を内部点検しました。[対応表・確認範囲](CURRICULUM-REVIEW.md)を参照してください。第三者の教員査読・全内容の網羅確認は未完了です。
 
 イラストはGPT Imagesで生成したオリジナルの架空の施設・商品です。Web用派生画像のみを掲載し、印刷販売用の高解像度原本ではありません。
+
+- [J-FLEC 金融を学べる教材（学校種別の一覧）](https://www.j-flec.go.jp/materials/)
+- [J-FLEC 学習指導案](https://www.j-flec.go.jp/working-group/gakushu_shido_an/)
+
+[無料の授業活用ガイド](TEACHER-GUIDE.md)は学年別のルートに限らず、実際の授業の単元・児童の理解に応じて使用してください。

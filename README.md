@@ -10,9 +10,12 @@
 
 ## 検証
 
-- `node --test tests/*.test.mjs`：移行済みの18項目（100コインモデル、学年別ルート、保存形式とキャッシュ定義）。移行元の全92項目は合格済み。残り74項目と他のブラウザ試験は未登録。
-- `python -m pip install playwright==1.57.0`、`python -m playwright install chromium`、`python tests/pwa_http_qa.py`：実HTTP・永続保存・別タブ保存競合・オフライン再起動。ローカル環境での実行はブラウザのアクセス制限で未完了。
-- GitHub Actionsは上記の移行済み試験のみ実行し、デプロイは行わない。実行結果と実機検証を確認するまでは公開候補。
+- `node --test tests/*.test.mjs`：アプリ用80項目。販売教材の内部12項目は別管理。
+- `python -m pip install playwright==1.57.0`、`python -m playwright install chromium webkit`：ブラウザ試験用。
+- `python tests/pwa_http_qa.py`：実HTTP・永続保存・別タブ保存競合・オフライン再起動。
+- `python tests/device_http_qa.py`：PC・Android相当・iPhone相当の3環境で各44入口、保存・レイアウト・操作領域を確認。
+- 2026-12-10、コミット `ef237429` の [push CI](https://github.com/Kou-no1/kodomo-keizai-city/actions/runs/48449743122) と [PR CI](https://github.com/Kou-no1/kodomo-keizai-city/actions/runs/48449749314) はともに成功。80/80と132/132入口、実HTTPのPWA試験が合格。物理端末や配信先HTTPSでの検証を意味しない。新しいコミットは別にCIを確認する。
+- [実機確認表](docs/DEVICE-QA.md)・[学年別カリキュラム対応表](docs/CURRICULUM-REVIEW.md)・[授業活用ガイド](docs/TEACHER-GUIDE.md)。公開前に教員による査読と管理者承認を行う。
 
 販売用教材本編、画像原本、内部資料は含めません。正式公開・販売は未実施です。
 

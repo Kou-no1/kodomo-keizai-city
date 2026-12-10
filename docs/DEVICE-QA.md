@@ -5,7 +5,7 @@ CIで確認する項目（実行結果はActionsの対象コミットを参照�
 ## 自動試験
 - Chromium実HTTPの保存・競合・Service Worker・オフライン再起動：2026-12-10、コミット 4a2c4b0、成功。
 - 同コミットの80項目のNodeテスト：成功。販売教材の内部テスト12項目は公開対象外。
-- Android相当のChromium・iPhone相当のWebKit・PC Chromium：追加のHTTPテストで各44入口、保存後リロード、横幅、CTAの高さを確認する。スクリーンショットはActionsの成果物に保持する。これは実機ではない。
+- Android相当Chromium・iPhone相当WebKit・PC Chromium：2026-12-10、コミット ef237429 の push と PR CI が成功。pushログで各44/44入口、保存後リロード、横幅、CTA 44px以上、JSエラーなしを確認。実HTTP Chromiumの永続保存・競合・オフライン再起動も再合格。 [push結果](https://github.com/Kou-no1/kodomo-keizai-city/actions/runs/48449743122) / [PR結果](https://github.com/Kou-no1/kodomo-keizai-city/actions/runs/48449749314)。これは物理端末ではない。
 
 ## 実機確認表（未実施）
 | 項目 | iPhone Safari | Android Chrome | iPad Safari |
