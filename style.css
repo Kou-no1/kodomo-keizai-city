@@ -73,3 +73,16 @@
 
 /* Optional reading aids. Keep map pins compact; wrap long annotated labels on small screens. */
 main ruby[data-reading-ruby]{ruby-position:over;white-space:normal}main ruby[data-reading-ruby] rt{font-size:.52em;line-height:1.1}main .path-card p,main label{overflow-wrap:anywhere}
+
+/* Low-grade quantity representation and route CTA: W01 paper/digital consistency. */
+.path-card [data-path-cta]{min-height:48px;min-width:48px;font-size:1rem}
+body[data-learning-grade="p1"] .path-card [data-path-cta],body[data-learning-grade="p2"] .path-card [data-path-cta]{min-height:56px}
+.w01-coin-support{border-top:4px solid var(--dark)}
+.w01-coin-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:660px}
+.w01-five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;border:1px solid var(--line);border-radius:9px;padding:5px;align-items:center}
+.w01-coin{display:grid;place-items:center;aspect-ratio:1;border:1.5px solid #36564b;border-radius:50%;background:#fff;color:#183c38;font-weight:800;font-size:clamp(.7rem,2vw,1rem);line-height:1}
+.w01-coin.used{background:#dbe4dc;color:#233e32;border-style:double}
+.w01-key{margin:8px 0;font-size:.9rem}.w01-equation{font-size:1.25rem;font-variant-numeric:tabular-nums}.w01-coin-support p:last-child{margin-bottom:0}
+.contrast .w01-coin{border-color:#111;color:#000;background:white}.contrast .w01-coin.used{border:2px solid #111;background:#ddd}
+@media(max-width:630px){.w01-coin-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:340px}}
+@media print{.w01-coin{color:#000;background:#fff;border-color:#000}.w01-coin.used{color:#000;background:#fff;border-style:double}}

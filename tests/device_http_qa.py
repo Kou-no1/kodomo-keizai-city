@@ -64,7 +64,9 @@ def check_profile(pw, url, name):
             assert page.locator('.path-recommended').count() == 1
             check_layout(page, (name,grade))
             assert page.locator('[data-path-cta]').evaluate_all(
-                '(els)=>els.every(e=>e.getBoundingClientRect().height>=44)'), (name,grade,'touch size')
+                '(els)=>els.every(e=>e.getBoundingClientRect().height>=48 && e.getBoundingClientRect().width>=48)'), (name,grade,'touch size')
+            if grade in ['p1','p2']:
+                assert page.locator('[data-path-cta]').evaluate_all('(els)=>els.every(e=>e.getBoundingClientRect().height>=56)'), (name,grade,'low grade CTA')
             for step in range(1,5):
                 cta = page.locator(f'[data-path-step="{step}"] [data-path-cta]')
                 action = cta.get_attribute('data-action')
@@ -87,6 +89,15 @@ def check_profile(pw, url, name):
         activate(page.locator('[data-path-step="1"] [data-path-cta]'))
         water = page.locator('[data-action=market-adjust][data-id=water][data-by="1"]')
         activate(water)
+        support=page.locator('.w01-coin-support')
+        assert support.get_attribute('data-budget') == '20'
+        assert support.get_attribute('data-spent') == '4'
+        assert support.get_attribute('data-remaining') == '16'
+        assert support.locator('.w01-five').count() == 4
+        assert support.locator('.w01-coin.used').count() == 4
+        assert support.locator('.w01-coin:not(.used)').count() == 16
+        check_layout(page, (name,'w01-coins'))
+        page.screenshot(path=str(OUT / (name+'-w01-coins.png')))
         saved = page.evaluate('k=>localStorage.getItem(k)', KEY)
         assert page.evaluate('k=>JSON.parse(localStorage.getItem(k)).shopping.draft.cart.water', KEY) >= 1
         page.screenshot(path=str(OUT / (name+'-market.png')))
@@ -107,6 +118,7 @@ def check_profile(pw, url, name):
         page.screenshot(path=str(OUT / (name+'-reading.png')))
         activate(page.locator('[data-action=market-pay]'))
         activate(page.locator('[data-action=market-payment]').first)
+        assert page.locator('.w01-coin-support').count() == 0
         answer = page.locator('#change-answer')
         answer.fill('3')
         before = page.evaluate('k=>localStorage.getItem(k)', KEY)
@@ -348,7 +360,7 @@ def check_profile(pw, url, name):
         print(f'PASS: {name} glossary: 30 terms, 60 answer interactions, category/kana search, ruby, demo deep link and unchanged storage.')
         print(f'PASS: {name} teacher demo: 5 topics, 16 conditions, reveal/reset, projection layout and unchanged learner storage.')
         print(f'PASS: {name} reading aids: authored text rubies, toggle preserves numeric input and storage, no horizontal overflow.')
-        print(f'PASS: {name} ({engine}, {device} emulation): 44/44 starts, real persisted draft after reload, CTA >=44px, no horizontal overflow or JS errors.')
+        print(f'PASS: {name} ({engine}, {device} emulation): 44/44 starts, real persisted draft after reload, CTA >=48px (p1/p2 >=56px), no horizontal overflow or JS errors.')
     finally:
         browser.close()
 
