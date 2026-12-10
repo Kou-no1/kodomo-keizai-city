@@ -1,0 +1,94 @@
+"""Real HTTP, storage and SW test on a GitHub-Pages-like subdirectory.
+No storage/worker mocks. This test requires a browser allowed to visit localhost.
+"""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+import os
+import shutil
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+KEY = 'manabitane.s09.economy-city.v1'
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+with TemporaryDirectory() as temp, sync_playwright() as pw:
+    temp = Path(temp)
+    web = temp / 'web'
+    web.mkdir()
+    project = web / 'kodomo-keizai-city'
+    shutil.copytree(ROOT, project, ignore=shutil.ignore_patterns('.git', 'preview.html', 'qa', '__pycache__'))
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=web))
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f'http://127.0.0.1:{server.server_port}/kodomo-keizai-city/'
+    profile = str(temp / 'profile')
+    options = dict(headless=True, viewport={'width':390,'height':844}, args=['--no-sandbox'])
+    if os.environ.get('CHROMIUM_PATH'):
+        options['executable_path'] = os.environ['CHROMIUM_PATH']
+    errors=[]
+    try:
+        ctx = pw.chromium.launch_persistent_context(profile, **options)
+        try:
+            page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.goto(url)
+            page.locator('.learning-path').wait_for()
+            page.wait_for_function('navigator.serviceWorker.controller !== null', timeout=30000)
+            assert page.evaluate('navigator.serviceWorker.controller.scriptURL') == url + 'sw.js'
+            page.wait_for_function('document.querySelector(".town-art").complete && document.querySelector(".town-art").naturalWidth>0')
+            page.locator('[data-action=grade][data-id=p1]').click()
+            page.locator('[data-path-step="1"] [data-path-cta]').click()
+            page.locator('[data-action=market-adjust][data-id=water][data-by="1"]').click()
+            saved = page.evaluate('k => localStorage.getItem(k)', KEY)
+            assert saved and 'water' in saved
+            page.reload()
+            page.locator('.learning-path').wait_for()
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == saved
+            # Two real tabs: the stale tab must not overwrite a newer grade.
+            other = ctx.new_page()
+            other.goto(url)
+            other.locator('.learning-path').wait_for()
+            other.locator('[data-action=grade][data-id=p6]').click()
+            newer = other.evaluate('k => localStorage.getItem(k)', KEY)
+            assert newer != saved
+            page.locator('[data-action=grade][data-id=p3]').click()
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            page.locator('[data-save-warning]').wait_for()
+            other.close()
+            # A real offline reload with all assets served from the worker.
+            ctx.set_offline(True)
+            page.reload()
+            page.locator('.learning-path').wait_for()
+            page.wait_for_function('document.querySelector(".town-art").complete && document.querySelector(".town-art").naturalWidth>0')
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            assert page.evaluate('navigator.serviceWorker.controller !== null')
+            ctx.set_offline(False)
+        finally:
+            ctx.close()
+        # Reopen the same persisted browser profile, then start offline.
+        ctx = pw.chromium.launch_persistent_context(profile, **options)
+        try:
+            ctx.set_offline(True)
+            page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.goto(url)
+            page.locator('.learning-path').wait_for()
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            page.wait_for_function('navigator.serviceWorker.controller !== null')
+            ctx.set_offline(False)
+            page.reload()
+            page.locator('.learning-path').wait_for()
+            assert not errors, errors
+        finally:
+            ctx.close()
+        print('PASS: actual HTTP subpath, service worker control, persistent storage, two-tab stale-write protection, offline reload and persistent-profile restart, online recovery.')
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
