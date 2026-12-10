@@ -84,6 +84,28 @@ def check_profile(pw, url, name):
                 activate(page.locator('header [data-action=home]'))
                 page.locator('.learning-path').wait_for()
         assert count == 44
+        # RC17: read-only resume of all nine drafts populated by the 44 curriculum starts.
+        assert page.locator('.resume-card').count() == 9
+        assert page.locator('.learning-hub-card').count() == 6
+        assert page.locator('.learning-hub-card a,.learning-hub-card button').evaluate_all('(els)=>els.every(e=>e.getBoundingClientRect().height>=56)')
+        assert page.locator('.home-quick-nav button').count() == 3
+        before_resume = page.evaluate('k=>localStorage.getItem(k)', KEY)
+        for kind in ['family','market','shop','bank','mayor','logistics','cycle','story','trade']:
+            activate(page.locator(f'[data-resume-kind="{kind}"]'))
+            assert page.locator('.resume-hub').count() == 0
+            assert page.evaluate('k=>localStorage.getItem(k)', KEY) == before_resume
+            check_layout(page, (name,'resume',kind))
+            activate(page.locator('header [data-action=home]'))
+            page.locator('.learning-path').wait_for()
+        for action,target in [('grade-jump','grade-select'),('town-jump','town-heading'),('hub-jump','learning-hub')]:
+            nav = page.locator(f'.home-quick-nav [data-action="{action}"]')
+            nav.focus()
+            nav.press('Enter')
+            assert page.evaluate('document.activeElement.id') == target
+        assert page.evaluate('k=>localStorage.getItem(k)', KEY) == before_resume
+        check_layout(page, (name,'home-hub'))
+        page.locator('#learning-hub').screenshot(path=str(OUT / (name+'-home-hub.png')))
+        print(f'PASS: {name} all nine resumes, six hub destinations, keyboard quick navigation and unchanged storage.')
         # Dedicated worksheet context: entry must be read-only, explicit starts use existing engines.
         paper_ctx = browser.new_context(**options)
         try:

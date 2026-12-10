@@ -65,6 +65,14 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             ctx.set_offline(True)
             page.reload()
             page.locator('.learning-path').wait_for()
+            assert page.locator('.learning-hub-card').count() == 6
+            assert page.locator('[data-resume-kind=market]').count() == 1
+            page.locator('[data-resume-kind=market]').click()
+            page.locator('.w01-coin-support').wait_for()
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            page.locator('header [data-action=home]').click()
+            page.locator('.learning-path').wait_for()
+            print('PASS: offline home hub and direct resume preserve the existing record.')
             page.wait_for_function('document.querySelector(".town-art").complete && document.querySelector(".town-art").naturalWidth>0')
             assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
             assert page.evaluate('navigator.serviceWorker.controller !== null')
