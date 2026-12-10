@@ -117,7 +117,31 @@ def check_profile(pw, url, name):
         assert answer.input_value() == '3'
         assert page.evaluate('k=>localStorage.getItem(k)', KEY) == before
         check_layout(page, (name,'ruby-pay'))
+        # Separate classroom page must never read or write the learner's storage.
+        original = page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())')
+        page.goto(url+'teacher.html', wait_until='domcontentloaded')
+        page.locator('[data-demo-action=topic]').first.wait_for()
+        for topic_id, count_choices in [('market',2),('logistics',4),('mayor',3),('interest',3),('trade',4)]:
+            activate(page.locator(f'[data-demo-action=topic][data-id={topic_id}]'))
+            assert page.locator('.demo-results').count() == 0
+            assert page.locator('[data-demo-action=choice]').count() == count_choices
+            for i in range(count_choices):
+                activate(page.locator('[data-demo-action=choice]').nth(i))
+                assert page.locator('.demo-results').count() == 0
+                activate(page.locator('[data-demo-action=reveal]'))
+                assert page.locator('.demo-column').count() == 2
+                check_layout(page, (name,topic_id,i))
+        activate(page.locator('#big'))
+        assert page.locator('body').evaluate("el=>el.classList.contains('demo-big')")
+        check_layout(page, (name,'projection'))
+        page.screenshot(path=str(OUT / (name+'-teacher.png')))
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        page.reload(wait_until='domcontentloaded')
+        page.locator('[data-demo-action=topic]').first.wait_for()
+        assert page.locator('.demo-results').count() == 0
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
         assert not errors, errors
+        print(f'PASS: {name} teacher demo: 5 topics, 16 conditions, reveal/reset, projection layout and unchanged learner storage.')
         print(f'PASS: {name} reading aids: authored text rubies, toggle preserves numeric input and storage, no horizontal overflow.')
         print(f'PASS: {name} ({engine}, {device} emulation): 44/44 starts, real persisted draft after reload, CTA >=44px, no horizontal overflow or JS errors.')
     finally:
