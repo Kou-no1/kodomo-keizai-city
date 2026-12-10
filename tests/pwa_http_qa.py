@@ -95,6 +95,19 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.locator('[data-action=grade][data-id=p3]').click()
             assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
             page.locator('[data-save-warning]').wait_for()
+            # RC24: the stale tab cannot delete or restore over the newer tab.
+            page.locator('header [data-action=history]').click()
+            page.locator('[data-action=clear]').click()
+            assert page.evaluate('k=>localStorage.getItem(k)',KEY)==newer
+            page.locator('#file').set_input_files({'name':'old.json','mimeType':'application/json','buffer':saved.encode('utf-8')})
+            page.wait_for_function("()=>document.querySelector('#file').value===''",timeout=5000)
+            assert page.evaluate('k=>localStorage.getItem(k)',KEY)==newer
+            with page.expect_download() as info:
+                page.locator('[data-action=stored-export]').click()
+            original_download=info.value
+            assert original_download.suggested_filename=='kodomo-keizai-city-stored-original.json'
+            assert Path(original_download.path()).read_text(encoding='utf-8')==newer
+            print('PASS: stale tab deletion and restore blocked; original backup is exact latest stored bytes.')
             other.close()
             # A real offline reload with all assets served from the worker.
             ctx.set_offline(True)
@@ -279,6 +292,38 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             ctx.set_offline(False)
             page.reload()
             page.locator('.learning-path').wait_for()
+            # RC24: real file restore, cancellation, corrupt-original recovery and successful explicit clear.
+            page.locator('header [data-action=history]').click()
+            page.once('dialog',lambda d:d.dismiss())
+            page.locator('#file').set_input_files({'name':'valid.json','mimeType':'application/json','buffer':saved.encode('utf-8')})
+            page.wait_for_function("()=>document.querySelector('#file').value===''",timeout=5000)
+            assert page.evaluate('k=>localStorage.getItem(k)',KEY)==newer
+            page.once('dialog',lambda d:d.accept())
+            page.locator('#file').set_input_files({'name':'valid.json','mimeType':'application/json','buffer':saved.encode('utf-8')})
+            page.wait_for_function('k=>JSON.parse(localStorage.getItem(k)).grade==="p1"',arg=KEY)
+            page.locator('#storage-heading').wait_for()
+            assert page.evaluate('k=>JSON.parse(localStorage.getItem(k)).shopping.draft.cart.water',KEY)==1
+            # Only this disposable browser profile is deliberately corrupted.
+            page.evaluate("k=>localStorage.setItem(k,'{broken')",KEY)
+            page.reload()
+            page.locator('[data-save-warning]').wait_for()
+            page.locator('header [data-action=history]').click()
+            with page.expect_download() as info:
+                page.locator('[data-action=stored-export]').click()
+            assert Path(info.value.path()).read_text(encoding='utf-8')=='{broken'
+            page.once('dialog',lambda d:d.accept())
+            page.locator('#file').set_input_files({'name':'restore.json','mimeType':'application/json','buffer':newer.encode('utf-8')})
+            page.wait_for_function('k=>JSON.parse(localStorage.getItem(k)).grade==="p6"',arg=KEY)
+            page.locator('#storage-heading').wait_for()
+            assert page.locator('[data-save-warning]').count()==0
+            page.once('dialog',lambda d:d.dismiss())
+            page.locator('[data-action=clear]').click()
+            assert page.evaluate('k=>localStorage.getItem(k)',KEY)==newer
+            page.once('dialog',lambda d:d.accept())
+            page.locator('[data-action=clear]').click()
+            page.locator('.learning-path').wait_for()
+            assert page.evaluate('k=>localStorage.getItem(k)',KEY) is None
+            print('PASS: current restore and clear require confirmation; corrupt original exported exactly and recovered.')
             assert not errors, errors
         finally:
             ctx.close()
