@@ -19,3 +19,5 @@
 .word-visual-panel h4{margin:12px 0 6px}.word-fixed{color:#4f625b;font-size:.92rem}.word-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:10px;margin:15px 0}.word-metric{display:grid;gap:4px;background:#fffdf7;border:1px solid #c5d5ca;border-radius:12px;padding:12px;min-width:0}.word-metric span{font-weight:700}.word-metric strong{font-size:clamp(1.3rem,3.3vw,2rem);font-variant-numeric:tabular-nums;color:#20564c}.word-formula{font-size:clamp(1.1rem,3vw,1.55rem);font-weight:900;line-height:1.6;margin:0;overflow-wrap:anywhere}
 .word-related{background:#f6f1e4;border-color:#d9ccb0}.word-related button{min-height:48px}
 @media(max-width:480px){.word-detail-head.word-has-hero button{grid-column:auto}.word-detail-head.word-has-hero{grid-template-columns:minmax(0,1fr) auto}.word-figure{margin-bottom:16px}.word-card img.word-specific-art{height:auto;aspect-ratio:1}}
+
+.word-metric.word-loss{background:#fff0e9;border:2px solid #a55e3d;color:#873c22}.word-loss small{display:block;color:inherit;line-height:1.5}

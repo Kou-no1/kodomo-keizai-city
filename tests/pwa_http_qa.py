@@ -112,6 +112,16 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.goto(url)
             page.locator('.learning-path').wait_for()
             print('PASS: offline dedicated glossary illustration, interactive calculation, related term and unchanged storage.')
+            page.goto(url+'glossary.html?term=profit')
+            page.locator('.word-figure img').wait_for()
+            page.wait_for_function("()=>{const i=document.querySelector('.word-figure img');return i&&i.complete&&i.naturalWidth>=503;}")
+            page.locator('[data-word-action=visual][data-id="3"]').click()
+            assert page.locator('.word-loss').count() == 1
+            assert '-4 C' in page.locator('.word-loss').inner_text()
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            page.goto(url)
+            page.locator('.learning-path').wait_for()
+            print('PASS: offline shop glossary illustration and profit/loss; learning storage unchanged.')
             ctx.set_offline(False)
         finally:
             ctx.close()

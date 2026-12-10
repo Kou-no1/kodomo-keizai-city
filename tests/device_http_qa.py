@@ -268,7 +268,28 @@ def check_profile(pw, url, name):
         assert page.locator('.word-formula').inner_text() == '40 ＋ 30 ＝ 70 C'
         page.screenshot(path=str(OUT / (name+'-money-visual.png')))
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        # Shop visual series, every condition and mixed units / loss.
+        shop_visuals = 0
+        for term_id in ['purchase','sales','cost','profit','stock']:
+            page.goto(url+'glossary.html?term='+term_id, wait_until='domcontentloaded')
+            page.locator('.word-figure img').wait_for()
+            page.wait_for_function("()=>{const i=document.querySelector('.word-figure img');return i&&i.complete&&i.naturalWidth>=503&&i.src.includes('/assets/glossary/');}")
+            assert page.locator('[data-word-action=visual]').count() == 4
+            for i in range(4):
+                activate(page.locator('[data-word-action=visual]').nth(i))
+                assert page.locator('.word-formula').count() == 1
+                assert page.locator('.word-metric').count() >= 2
+                check_layout(page, (name,'shop-visual',term_id,i))
+                shop_visuals += 1
+        assert shop_visuals == 20
+        page.goto(url+'glossary.html?term=profit', wait_until='domcontentloaded')
+        activate(page.locator('[data-word-action=visual][data-id="3"]'))
+        assert page.locator('.word-loss').count() == 1
+        assert '-4 C' in page.locator('.word-loss').inner_text()
+        page.screenshot(path=str(OUT / (name+'-shop-visual.png')))
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
         assert not errors, errors
+        print(f'PASS: {name} shop glossary: 5 illustrations, 20 interactive values, units, negative profit and unchanged storage.')
         print(f'PASS: {name} money glossary: 5 original images, 16 interactive values, related navigation and unchanged learner storage.')
         print(f'PASS: {name} grade review: 11 courses, 44 questions, 88 wrong/correct interactions, summary, hints, explanation, glossary link, no learner storage changes.')
         print(f'PASS: {name} research lab: 6 cases, 12 questions (correct/incorrect), 23 comparisons, reset, ruby, deep link, unchanged storage.')
