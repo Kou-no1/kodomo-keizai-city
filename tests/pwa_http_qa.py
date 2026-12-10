@@ -68,6 +68,19 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.wait_for_function('document.querySelector(".town-art").complete && document.querySelector(".town-art").naturalWidth>0')
             assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
             assert page.evaluate('navigator.serviceWorker.controller !== null')
+            page.goto(url+'glossary.html')
+            page.locator('.word-card').first.wait_for()
+            assert page.locator('.word-card').count() == 30
+            page.locator('#word-search').fill('ヨサン')
+            page.locator('.word-card[data-id=budget]').click()
+            page.locator('[data-word-action=answer][data-id="0"]').click()
+            page.locator('.word-correct').wait_for()
+            page.locator('a[href="teacher.html?topic=market"]').click()
+            page.locator('[data-demo-action=topic][data-id=market][aria-pressed=true]').wait_for()
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            page.goto(url)
+            page.locator('.learning-path').wait_for()
+            print('PASS: offline glossary, quiz and linked classroom demo; learning storage unchanged.')
             ctx.set_offline(False)
         finally:
             ctx.close()

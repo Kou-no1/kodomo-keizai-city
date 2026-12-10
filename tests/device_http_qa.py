@@ -140,7 +140,37 @@ def check_profile(pw, url, name):
         page.locator('[data-demo-action=topic]').first.wait_for()
         assert page.locator('.demo-results').count() == 0
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        # Glossary: all categories, entries and answer states; no learner-state writes.
+        page.goto(url+'glossary.html', wait_until='domcontentloaded')
+        page.locator('.word-card').first.wait_for()
+        assert page.locator('.word-card').count() == 30
+        ids = page.locator('.word-card').evaluate_all('(els)=>els.map(e=>e.dataset.id)')
+        for term_id in ids:
+            activate(page.locator(f'.word-card[data-id={term_id}]'))
+            assert page.locator('.word-detail-card').count() == 1
+            assert page.locator('[data-word-action=answer]').count() == 2
+            activate(page.locator('[data-word-action=answer][data-id="0"]'))
+            assert page.locator('.word-correct,.word-retry').count() == 1
+            activate(page.locator('[data-word-action=answer][data-id="1"]'))
+            assert page.locator('.word-correct,.word-retry').count() == 1
+            check_layout(page, (name,'glossary',term_id))
+            activate(page.locator('[data-word-action=close]'))
+        activate(page.locator('[data-word-action=category][data-id=bank]'))
+        assert page.locator('.word-card').count() == 5
+        activate(page.locator('[data-word-action=category][data-id=all]'))
+        page.locator('#word-search').fill('ヨサン')
+        assert page.locator('.word-card[data-id=budget]').count() == 1
+        activate(page.locator('.word-card[data-id=budget]'))
+        activate(page.locator('[data-word-action=ruby]'))
+        check_layout(page, (name,'glossary-ruby'))
+        page.screenshot(path=str(OUT / (name+'-glossary.png')))
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        page.goto(url+'teacher.html?topic=trade', wait_until='domcontentloaded')
+        page.locator('[data-demo-action=topic][data-id=trade][aria-pressed=true]').wait_for()
+        assert page.locator('.demo-results').count() == 0
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
         assert not errors, errors
+        print(f'PASS: {name} glossary: 30 terms, 60 answer interactions, category/kana search, ruby, demo deep link and unchanged storage.')
         print(f'PASS: {name} teacher demo: 5 topics, 16 conditions, reveal/reset, projection layout and unchanged learner storage.')
         print(f'PASS: {name} reading aids: authored text rubies, toggle preserves numeric input and storage, no horizontal overflow.')
         print(f'PASS: {name} ({engine}, {device} emulation): 44/44 starts, real persisted draft after reload, CTA >=44px, no horizontal overflow or JS errors.')

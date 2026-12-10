@@ -1,6 +1,7 @@
 import {DEMOS,compareDemo,formatMetric} from './teacher-model.mjs';
 const topics=document.querySelector('#topics'),main=document.querySelector('#demo'),status=document.querySelector('#demo-status');
-let topic=DEMOS[0],choice=topic.initial,shown=false;
+const requestedTopic=new URLSearchParams(location.search).get('topic');
+let topic=DEMOS.find(t=>t.id===requestedTopic)||DEMOS[0],choice=topic.initial,shown=false;
 const say=t=>status.textContent=t;
 function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 function button(text,action,id,pressed){const b=node('button',text);b.type='button';b.dataset.demoAction=action;if(id!==undefined)b.dataset.id=id;if(pressed!==undefined)b.setAttribute('aria-pressed',String(pressed));return b;}
