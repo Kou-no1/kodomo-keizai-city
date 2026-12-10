@@ -33,3 +33,5 @@ test('reject altered manifest, group, path, worker list and revision',()=>{
  assert.throws(()=>validateCandidateManifest({...source,files:source.files.map((x,i)=>i?x:{...x,group:'world'})}),/group/);
  assert.throws(()=>validateCandidateManifest({...source,expectedRevision:'wrong'}),/revision/);
 });
+
+test('RC22 checkout requires all 30 term illustrations and six category illustrations',()=>{const r=inspectCheckout(undefined,true);assert.equal(r.registeredImages,12);assert.equal(r.termImages,30);assert.equal(r.categoryImages,6);assert.equal(r.complete,true);});
