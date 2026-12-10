@@ -288,7 +288,34 @@ def check_profile(pw, url, name):
         assert '-4 C' in page.locator('.word-loss').inner_text()
         page.screenshot(path=str(OUT / (name+'-shop-visual.png')))
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        # Bank visual series: all presets, schedules, no learner storage changes.
+        bank_visuals = 0
+        for term_id in ['deposit','interest','simple','compound','repayment']:
+            page.goto(url+'glossary.html?term='+term_id, wait_until='domcontentloaded')
+            page.locator('.word-figure img').wait_for()
+            page.wait_for_function("()=>{const i=document.querySelector('.word-figure img');return i&&i.complete&&i.naturalWidth>=503&&i.src.includes('/assets/glossary/');}")
+            assert page.locator('[data-word-action=visual]').count() == 4
+            for i in range(4):
+                activate(page.locator('[data-word-action=visual]').nth(i))
+                assert page.locator('.word-formula').count() == 1
+                assert page.locator('.word-metric').count() >= 3
+                if term_id in ['simple','compound','repayment']:
+                    assert page.locator('.word-year-table tbody tr').count() >= 2
+                check_layout(page, (name,'bank-visual',term_id,i))
+                bank_visuals += 1
+        assert bank_visuals == 20
+        page.goto(url+'glossary.html?term=compound', wait_until='domcontentloaded')
+        activate(page.locator('[data-word-action=visual][data-id="5"]'))
+        assert page.locator('.word-formula').inner_text() == '127.61 − 125 ＝ 2.61 C（残高の差）'
+        assert page.locator('.word-year-table tbody tr').count() == 6
+        page.screenshot(path=str(OUT / (name+'-bank-visual.png')))
+        page.goto(url+'glossary.html?term=repayment', wait_until='domcontentloaded')
+        activate(page.locator('[data-word-action=visual][data-id="5"]'))
+        assert page.locator('.word-formula').inner_text() == '100 ＋ 12.5 ＝ 112.5 C（総支払額）'
+        assert page.locator('.word-year-table tbody tr').count() == 4
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
         assert not errors, errors
+        print(f'PASS: {name} bank glossary: 5 illustrations, 20 interactive values, interest schedules, loan breakdown and unchanged storage.')
         print(f'PASS: {name} shop glossary: 5 illustrations, 20 interactive values, units, negative profit and unchanged storage.')
         print(f'PASS: {name} money glossary: 5 original images, 16 interactive values, related navigation and unchanged learner storage.')
         print(f'PASS: {name} grade review: 11 courses, 44 questions, 88 wrong/correct interactions, summary, hints, explanation, glossary link, no learner storage changes.')

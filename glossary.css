@@ -21,3 +21,6 @@
 @media(max-width:480px){.word-detail-head.word-has-hero button{grid-column:auto}.word-detail-head.word-has-hero{grid-template-columns:minmax(0,1fr) auto}.word-figure{margin-bottom:16px}.word-card img.word-specific-art{height:auto;aspect-ratio:1}}
 
 .word-metric.word-loss{background:#fff0e9;border:2px solid #a55e3d;color:#873c22}.word-loss small{display:block;color:inherit;line-height:1.5}
+
+/* Numerical schedules: explicit column labels and scoped horizontal scrolling on small screens. */
+.word-table-wrap{overflow-x:auto;max-width:100%;margin:14px 0;border:1px solid #c6d7cb;border-radius:12px;background:#fffdf7}.word-year-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;table-layout:fixed;font-size:.9rem}.word-year-table caption{font-weight:800;text-align:left;padding:10px;background:#e8f2e9}.word-year-table th,.word-year-table td{border-bottom:1px solid #d7e0d6;padding:9px 6px;text-align:right;overflow-wrap:anywhere}.word-year-table th:first-child{text-align:left;width:17%}.word-year-table thead th{font-size:.82rem;background:#f2f5ef}.word-year-table tbody tr:last-child{background:#e5efe4;font-weight:800}.word-year-table td{white-space:normal}@media(max-width:480px){.word-year-table{font-size:.78rem}.word-year-table thead th{font-size:.73rem}.word-year-table th,.word-year-table td{padding:7px 4px}}

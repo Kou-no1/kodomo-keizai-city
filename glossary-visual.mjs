@@ -1,5 +1,6 @@
-// RC8 term-specific illustrations and exact fictional examples. No persistence.
+// RC9 term-specific illustrations and exact fictional examples. No persistence.
 import {shopReplay} from './shop.mjs';
+import {bankInterest,bankLoan} from './bank.mjs';
 export const MONEY_ART=Object.freeze(Object.fromEntries(Object.entries({
  "budget": [
   "予算",
@@ -56,8 +57,36 @@ export const SHOP_ART=Object.freeze(Object.fromEntries(Object.entries({
  ]
 }).map(([id,[label,alt,caption]])=>[id,Object.freeze({path:'glossary/'+id+'.webp',label,alt,caption})])));
 export const SHOP_OVERVIEW='glossary/shop-overview.webp';
-export const TERM_ART=Object.freeze({...MONEY_ART,...SHOP_ART});
-export const CATEGORY_ART=Object.freeze({money:MONEY_OVERVIEW,shop:SHOP_OVERVIEW});
+export const BANK_ART=Object.freeze(Object.fromEntries(Object.entries({
+ "deposit": [
+  "預金",
+  "銀行の窓口で親子がコインを預ける場面。",
+  "財布から銀行へお金を移す。預けるだけで自分のお金の合計は増えないよ。"
+ ],
+ "interest": [
+  "利息",
+  "銀行員がコインを使って元金と利息を説明する場面。",
+  "預ける側が受け取る利息と、借りる側が払う利息などがある。"
+ ],
+ "simple": [
+  "単利",
+  "元金を表すコインの山と、同じ大きさの利息の山、カレンダー。",
+  "この単利モデルでは、最初の元金を基準に毎年同じ額の利息を計算する。"
+ ],
+ "compound": [
+  "複利",
+  "時間とともに大きくなるコインの山を示すイメージ。",
+  "利息を加えた残高を次の年の計算の基準にする。増え方の違いを比べよう。"
+ ],
+ "repayment": [
+  "返済",
+  "銀行員と利用者が元金と利息の内訳を確認している。",
+  "借りた元金と利息を区別する。支払った全額が元金を減らすわけではない。"
+ ]
+}).map(([id,[label,alt,caption]])=>[id,Object.freeze({path:'glossary/'+id+'.webp',label,alt,caption})])));
+export const BANK_OVERVIEW='glossary/bank-overview.webp';
+export const TERM_ART=Object.freeze({...MONEY_ART,...SHOP_ART,...BANK_ART});
+export const CATEGORY_ART=Object.freeze({money:MONEY_OVERVIEW,shop:SHOP_OVERVIEW,bank:BANK_OVERVIEW});
 export const RELATED=Object.freeze(Object.fromEntries(Object.entries({
  "budget": [
   "income",
@@ -226,8 +255,23 @@ const shopExamples={
  stock:{prompt:'仕入れる冊数を変えて、売れた数と棚に残る在庫を比べよう。',control:'仕入れる冊数',values:purchases,initial:10,fixed:'初日・仕入れ前の在庫0冊・売値6C・最大7冊の購入希望',labels:['仕入れた数','売れた数','残った在庫','在庫の原価'],units:['冊','冊','冊','C'],calc:v=>[v,day(v).sold,day(v).stock,day(v).stockValue],formula:v=>v+' − '+day(v).sold+' ＝ '+day(v).stock+' 冊。'+day(v).stock+'冊 × 3C ＝ '+day(v).stockValue+' C'}
 };
 
+// Bank examples reuse the existing integer-hundredths model for interest and loan.
+const rates=[0,2,5,10].map(v=>({id:v,label:v+'%'}));
+const years=[1,2,5,10].map(v=>({id:v,label:v+'年'}));
+const cfmt=n=>(n/100).toLocaleString('ja-JP',{maximumFractionDigits:2});
+const interestYearTable=v=>{const r=bankInterest(100,5,v);return {caption:'毎年の残高・利息（C）',columns:['年','単利の利息','単利残高','複利の利息','複利残高'],rows:[['開始','—','100','—','100'],...r.rows.map(row=>[row.year+'年',cfmt(row.simpleInterest),cfmt(row.simple),cfmt(row.compoundInterest),cfmt(row.compound)])]};};
+const loanTable=v=>{const r=bankLoan(100,v,4);return {caption:'返済の内訳（C）',columns:['年','元金返済','利息','支払額','残元金'],rows:r.rows.map(row=>[row.year+'年',cfmt(row.principalPaid),cfmt(row.interest),cfmt(row.payment),cfmt(row.remaining)])};};
+const bankExamples={
+ deposit:{prompt:'財布に30C、預金は0C。銀行に預ける額を変えて、財布と預金を合わせた合計を見よう。',control:'預ける金額',values:[0,5,10,20].map(v=>({id:v,label:v+' C'})),initial:10,fixed:'財布30C・預金0C・収入、支出、利息、手数料なし',labels:['財布に残るお金','預金','財布と預金の合計'],calc:v=>[30-v,v,30],formula:v=>'30 − '+v+' ＝ '+(30-v)+' C。'+(30-v)+' ＋ '+v+' ＝ 30 C'},
+ interest:{prompt:'100Cを1年間預ける架空の条件。年率を変えて、利息と残高を比べよう。',control:'架空の年率',values:rates,initial:5,fixed:'元金100C・1年間・追加入金なし・税・手数料なし',labels:['元金','1年分の利息','1年後の残高'],calc:v=>{const r=bankInterest(100,v,1);return [100,(r.simple-r.initial)/100,r.simple/100];},formula:v=>'100 C × '+v+'% ＝ '+cfmt(bankInterest(100,v,1).simple-10000)+' C（利息）'},
+ simple:{prompt:'元金100Cを、架空の年率5%で預けた場合。単利では何年たっても毎年の利息は5C。期間を変えて確かめよう。',control:'預ける期間',values:years,initial:5,fixed:'元金100C・年率5%・追加入金、税、手数料なし',labels:['元金','利息の合計（単利）','単利の残高'],calc:v=>{const r=bankInterest(100,5,v);return [100,(r.simple-r.initial)/100,r.simple/100];},formula:v=>'100 ＋ 5 × '+v+' ＝ '+cfmt(bankInterest(100,5,v).simple)+' C',table:interestYearTable},
+ compound:{prompt:'単利と複利の残高は、同じ元金・同じ年率でもどう違う？ 期間を選んで、毎年の利息の基準を確かめよう。',control:'預ける期間',values:years,initial:5,fixed:'元金100C・年率5%・追加入金、税、手数料なし・毎年0.01C未満切捨て',labels:['単利の残高','複利の残高','残高の差'],calc:v=>{const r=bankInterest(100,5,v);return [r.simple/100,r.compound/100,r.difference/100];},formula:v=>{const r=bankInterest(100,5,v);return cfmt(r.compound)+' − '+cfmt(r.simple)+' ＝ '+cfmt(r.difference)+' C（残高の差）';},table:interestYearTable},
+ repayment:{prompt:'100Cを4年で元金均等返済する架空の条件。年率を変えて、元金と利息、支払う総額を比べよう。',control:'架空の年率',values:rates,initial:5,fixed:'借入元金100C・4回の年末返済・元金均等・毎年0.01C未満切捨て・手数料なし',labels:['元金返済の合計','利息の合計','支払総額','初回返済後の元金'],calc:v=>{const r=bankLoan(100,v,4);return [100,r.totalInterest/100,r.totalPaid/100,r.rows[0].remaining/100];},formula:v=>{const r=bankLoan(100,v,4);return '100 ＋ '+cfmt(r.totalInterest)+' ＝ '+cfmt(r.totalPaid)+' C（総支払額）';},table:loanTable}
+};
+
 const examples={
  ...shopExamples,
+ ...bankExamples,
  budget:{prompt:'パン6Cと水4Cを買う。予算20Cで、追加の品を選んでみよう。',control:'追加する品',values:[{id:0,label:'追加しない'},{id:5,label:'5Cのシール'},{id:7,label:'7Cのお菓子'}],initial:0,fixed:'予算20C・パン6C・水4C',labels:['買い物の合計','残るお金'],calc:v=>[10+v,20-10-v],formula:v=>'20 − (6 ＋ 4 ＋ '+v+') ＝ '+(10-v)+' C'},
  income:{prompt:'財布に40C。入ってくるお金の額を変えると、支出前の財布はいくら？',control:'入ってくるお金',values:[10,20,30].map(v=>({id:v,label:v+' C'})),initial:20,fixed:'最初の財布40C・支出なし',labels:['最初の財布','収入','支出前の財布'],calc:v=>[40,v,40+v],formula:v=>'40 ＋ '+v+' ＝ '+(40+v)+' C'},
  spending:{prompt:'財布に30C。使う額によって残るお金がどう変わるか比べよう。',control:'使うお金',values:[4,8,12].map(v=>({id:v,label:v+' C'})),initial:8,fixed:'最初の財布30C・収入なし',labels:['支出','残るお金'],calc:v=>[v,30-v],formula:v=>'30 − '+v+' ＝ '+(30-v)+' C'},
@@ -235,8 +279,8 @@ const examples={
  saving:{prompt:'毎月5Cずつ残せるとき、期間を変えると合計はいくら？',control:'残す期間',values:[1,2,3,4].map(v=>({id:v,label:v+'か月'})),initial:4,fixed:'毎月5C・利息なし・最初の貯蓄0C',labels:['貯蓄の合計'],calc:v=>[5*v],formula:v=>'5 × '+v+' ＝ '+5*v+' C'}
 };
 function freeze(v){if(v&&typeof v==='object'&&!Object.isFrozen(v)){Object.values(v).forEach(freeze);Object.freeze(v);}return v;}
-export const VISUAL_EXAMPLES=freeze(Object.fromEntries(Object.entries(examples).map(([id,{calc,formula,...data}])=>[id,data])));
+export const VISUAL_EXAMPLES=freeze(Object.fromEntries(Object.entries(examples).map(([id,{calc,formula,table,...data}])=>[id,data])));
 export function visualResult(id,value){
  const e=examples[id];if(!e||!e.values.some(x=>x.id===value))return null;
- return {metrics:e.calc(value).map((amount,i)=>({label:e.labels[i],amount,unit:e.units?.[i]||'C'})),formula:e.formula(value)};
+ return {metrics:e.calc(value).map((amount,i)=>({label:e.labels[i],amount,unit:e.units?.[i]||'C'})),formula:e.formula(value),...(e.table?{table:e.table(value)}:{})};
 }
