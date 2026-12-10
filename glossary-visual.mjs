@@ -1,8 +1,9 @@
-// RC13 term-specific illustrations and exact fictional examples. No persistence.
+// RC14 term-specific illustrations and exact fictional examples. No persistence.
 import {shopReplay} from './shop.mjs';
 import {bankInterest,bankLoan} from './bank.mjs';
 import {mayorReplay,MAYOR_SERVICES} from './mayor.mjs';
 import {supplyExamples} from './glossary-supply.mjs';
+import {worldExamples} from './glossary-world.mjs';
 export const MONEY_ART=Object.freeze(Object.fromEntries(Object.entries({
  "budget": [
   "予算",
@@ -322,6 +323,7 @@ const cityExamples={
 };
 
 const examples={
+ ...worldExamples,
  ...supplyExamples,
  ...cityExamples,
  ...shopExamples,

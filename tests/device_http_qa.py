@@ -428,6 +428,41 @@ def check_profile(pw, url, name):
         page.locator('[data-worksheet-id="S09-W06"]').wait_for()
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
         print(f'PASS: {name} supply glossary: 5 terms, 20 conditions, exact bars, worksheet link and unchanged storage.')
+        # Final world-economy series: exact yen values, signed outcomes and all 30 term examples.
+        world_visuals = 0
+        for term_id in ['import','export','exchange','weak-yen','trade-balance']:
+            page.goto(url+'glossary.html?term='+term_id, wait_until='domcontentloaded')
+            page.locator('.word-diagram').wait_for()
+            assert page.locator('[data-word-action=visual]').count() == 4
+            for i in range(4):
+                activate(page.locator('[data-word-action=visual]').nth(i))
+                assert page.locator('.word-formula').count() == 1
+                assert page.locator('.word-metric').count() >= 3
+                rows = page.locator('.word-bar-row')
+                assert rows.count() >= 2
+                assert rows.evaluate_all('(els)=>els.every(e=>{const n=Number(e.dataset.amount),max=Number(e.dataset.scale),w=parseFloat(e.querySelector(".word-bar-fill").style.width);return Number.isInteger(n)&&max>0&&n>=0&&n<=max&&Math.abs(w-n/max*100)<0.001;})')
+                if term_id == 'weak-yen':
+                    assert page.locator('.word-year-table tbody tr').count() == 2
+                assert page.locator('[data-word-action=visual]').evaluate_all('(els)=>els.every(e=>e.getBoundingClientRect().height>=48)')
+                check_layout(page, (name,'world-visual',term_id,i))
+                world_visuals += 1
+        assert world_visuals == 20
+        page.goto(url+'glossary.html?term=export', wait_until='domcontentloaded')
+        activate(page.locator('[data-word-action=visual][data-id="100"]'))
+        assert page.locator('.word-loss').count() == 1
+        assert '-250 円' in page.locator('.word-loss').inner_text()
+        page.goto(url+'glossary.html?term=trade-balance', wait_until='domcontentloaded')
+        for quantity,label in [(3,'輸出超過'),(6,'同額'),(8,'輸入超過'),(10,'輸入超過')]:
+            activate(page.locator(f'[data-word-action=visual][data-id="{quantity}"]'))
+            assert label in page.locator('.word-balance').inner_text()
+        assert page.locator('.word-bar-row').evaluate_all('(els)=>els.map(e=>Number(e.dataset.amount))') == [7200,12000]
+        assert '-4,800 円' in page.locator('.word-balance').inner_text()
+        page.screenshot(path=str(OUT / (name+'-world-visual.png')))
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        page.locator('a[href="index.html?worksheet=S09-W09"]').click()
+        page.locator('[data-worksheet-id="S09-W09"]').wait_for()
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        print(f'PASS: {name} world glossary: 5 terms, 20 conditions, signed differences, exact bars, worksheet link and unchanged storage.')
         assert not errors, errors
         print(f'PASS: {name} city glossary: 5 illustrations, 18 interactive values, service and carryover tables and unchanged storage.')
         print(f'PASS: {name} bank glossary: 5 illustrations, 20 interactive values, interest schedules, loan breakdown and unchanged storage.')

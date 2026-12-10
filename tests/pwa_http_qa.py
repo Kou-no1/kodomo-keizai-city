@@ -160,6 +160,17 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.locator('[data-worksheet-id="S09-W06"]').wait_for()
             assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
             print('PASS: offline supply glossary exact diagram and paper-linked route; learning storage unchanged.')
+            page.goto(url+'glossary.html?term=trade-balance')
+            page.locator('.word-diagram').wait_for()
+            page.locator('[data-word-action=visual][data-id="10"]').click()
+            assert '-4,800 円' in page.locator('.word-balance').inner_text()
+            assert '輸入超過' in page.locator('.word-balance').inner_text()
+            assert page.locator('.word-bar-row').evaluate_all('(els)=>els.map(e=>Number(e.dataset.amount))') == [7200,12000]
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            page.locator('a[href="index.html?worksheet=S09-W09"]').click()
+            page.locator('[data-worksheet-id="S09-W09"]').wait_for()
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            print('PASS: offline world glossary signed balance and paper-linked route; learning storage unchanged.')
             ctx.set_offline(False)
         finally:
             ctx.close()

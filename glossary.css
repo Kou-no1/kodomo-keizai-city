@@ -37,3 +37,5 @@
 .word-bar-fill{display:block;height:100%;background:#367f71}
 .word-visual-panel [data-word-action=visual]{min-height:48px}
 @media(max-width:360px){.word-diagram{padding:10px}.word-bar-row{gap:4px 8px}.word-bar-row strong{font-size:.85rem}}
+
+.word-balance small{display:block;color:#294943;font-weight:700;line-height:1.5}.word-balance{border:2px solid #527c73}
