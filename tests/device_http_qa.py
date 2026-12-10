@@ -1,0 +1,123 @@
+"""HTTP device-emulation smoke test: all 44 starts, real localStorage, layout and images.
+This is not a physical iOS/Android or OS-level PWA installation test.
+"""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+import os
+import shutil
+import sys
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / 'qa-device'
+OUT.mkdir(exist_ok=True)
+KEY = 'manabitane.s09.economy-city.v1'
+GRADES = ['p1','p2','p3','p4','p5','p6','j1','j2','j3','high','free']
+MODES = {'lesson':(None,'lesson'),'market':('shopping','mission'),
+         'shop':('store','shop'),'bank':('bank','mode'),
+         'mayor':('mayor','scenario'),'logistics':('logistics','scenario'),
+         'cycle':('cycle','scenario'),'story':('story','caseId'),'trade':('trade','course')}
+PROFILES = {'desktop':('chromium','Desktop Chrome'),
+            'android':('chromium','Pixel 7'),
+            'iphone':('webkit','iPhone 13')}
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+def check_layout(page, label):
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), label
+
+def check_profile(pw, url, name):
+    engine, device = PROFILES[name]
+    options = dict(pw.devices[device])
+    options.pop('default_browser_type', None)
+    launcher = getattr(pw, engine)
+    launch_options = {'headless': True}
+    if engine == 'chromium' and os.environ.get('CHROMIUM_PATH'):
+        launch_options['executable_path'] = os.environ['CHROMIUM_PATH']
+    browser = launcher.launch(**launch_options)
+    try:
+        ctx = browser.new_context(**options)
+        page = ctx.new_page()
+        page.set_default_timeout(12000)
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('dialog', lambda d: d.accept())
+        def activate(locator):
+            if options.get('has_touch'):
+                locator.tap()
+            else:
+                locator.click()
+        page.goto(url, wait_until='domcontentloaded')
+        page.locator('.learning-path').wait_for()
+        page.wait_for_function('document.querySelector(".town-art").complete && document.querySelector(".town-art").naturalWidth>0')
+        check_layout(page, (name,'home'))
+        page.screenshot(path=str(OUT / (name+'-home.png')))
+        count = 0
+        for grade in GRADES:
+            activate(page.locator(f'[data-action=grade][data-id={grade}]'))
+            assert page.locator('[data-path-step]').count() == 4
+            assert page.locator('.path-recommended').count() == 1
+            check_layout(page, (name,grade))
+            assert page.locator('[data-path-cta]').evaluate_all(
+                '(els)=>els.every(e=>e.getBoundingClientRect().height>=44)'), (name,grade,'touch size')
+            for step in range(1,5):
+                cta = page.locator(f'[data-path-step="{step}"] [data-path-cta]')
+                action = cta.get_attribute('data-action')
+                expected = cta.get_attribute('data-id')
+                kind = action.split('-')[0] if action != 'resume' else 'lesson'
+                key, field = MODES[kind]
+                activate(cta)
+                page.locator('main h1').wait_for()
+                state = page.evaluate('k=>JSON.parse(localStorage.getItem(k))', KEY)
+                draft = state[key]['draft'] if key else state['draft']['input']
+                assert draft[field] == expected, (name,grade,step,action,expected)
+                assert page.locator('.learning-path').count() == 0
+                check_layout(page, (name,grade,step))
+                count += 1
+                activate(page.locator('header [data-action=home]'))
+                page.locator('.learning-path').wait_for()
+        assert count == 44
+        # Check a real saved draft across reload, not mocked storage.
+        activate(page.locator('[data-action=grade][data-id=p1]'))
+        activate(page.locator('[data-path-step="1"] [data-path-cta]'))
+        water = page.locator('[data-action=market-adjust][data-id=water][data-by="1"]')
+        activate(water)
+        saved = page.evaluate('k=>localStorage.getItem(k)', KEY)
+        assert page.evaluate('k=>JSON.parse(localStorage.getItem(k)).shopping.draft.cart.water', KEY) >= 1
+        page.screenshot(path=str(OUT / (name+'-market.png')))
+        page.reload(wait_until='domcontentloaded')
+        page.locator('.learning-path').wait_for()
+        assert page.evaluate('k=>localStorage.getItem(k)', KEY) == saved
+        activate(page.locator('[data-action=grade][data-id=p1]'))
+        page.locator('[data-path-step="1"]').get_by_text('途中の記録あり', exact=True).wait_for()
+        assert not errors, errors
+        print(f'PASS: {name} ({engine}, {device} emulation): 44/44 starts, real persisted draft after reload, CTA >=44px, no horizontal overflow or JS errors.')
+    finally:
+        browser.close()
+
+def main():
+    selected = sys.argv[1:] or list(PROFILES)
+    if any(name not in PROFILES for name in selected):
+        raise ValueError('Choose desktop, android or iphone.')
+    with TemporaryDirectory() as temp, sync_playwright() as pw:
+        web = Path(temp)
+        shutil.copytree(ROOT, web/'kodomo-keizai-city', ignore=shutil.ignore_patterns('.git','qa-device','preview.html','__pycache__'))
+        server = ThreadingHTTPServer(('127.0.0.1',0), partial(QuietHandler, directory=web))
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            url = f'http://127.0.0.1:{server.server_port}/kodomo-keizai-city/'
+            for name in selected:
+                check_profile(pw,url,name)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
+if __name__ == '__main__':
+    main()

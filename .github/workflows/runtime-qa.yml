@@ -27,3 +27,36 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Real HTTP, storage and offline restart
         run: python tests/pwa_http_qa.py
+
+  device-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: desktop
+            engine: chromium
+          - profile: android
+            engine: chromium
+          - profile: iphone
+            engine: webkit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser
+        run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps ${{ matrix.engine }}
+      - name: Real HTTP device-emulation routes
+        run: python tests/device_http_qa.py ${{ matrix.profile }}
+      - name: Upload QA screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: device-qa-${{ matrix.profile }}
+          path: qa-device/*.png
+          if-no-files-found: ignore
+          retention-days: 14
