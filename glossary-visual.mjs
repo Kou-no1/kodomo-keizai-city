@@ -270,7 +270,7 @@ export const RELATED=Object.freeze(Object.fromEntries(Object.entries({
   "exchange"
  ]
 }).map(([id,links])=>[id,Object.freeze(links)])));
-export const relatedTerms=id=>RELATED[id]||[];
+export const relatedTerms=id=>Object.hasOwn(RELATED,id)?RELATED[id]:[];
 
 // Same first-day stationery model as the existing shop game.
 // Fixed price 6C and fee 4C; up to 7 notebooks sold; initial cash 60C.

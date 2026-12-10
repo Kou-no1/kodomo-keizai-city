@@ -203,6 +203,14 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.locator('[data-worksheet-id="S09-W01"]').wait_for()
             assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
             print('PASS: offline mission compare, reflection and worksheet link; learning storage unchanged.')
+            page.goto(url+'glossary.html?term=trade-balance')
+            page.locator('[data-word-action=compare-toggle]').click()
+            assert page.locator('.word-comparison-row').evaluate_all('(els)=>els.map(e=>Number(e.dataset.amount))') == [3600,0,-2400,-4800]
+            assert page.locator('.word-comparison-row .negative').count() == 2
+            page.locator('.word-scene').first.scroll_into_view_if_needed()
+            page.wait_for_function("()=>[...document.querySelectorAll('.word-scene img')].every(i=>i.complete&&i.naturalWidth>0)")
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            print('PASS: offline all-condition comparison, scene images and unchanged learner storage.')
             ctx.set_offline(False)
         finally:
             ctx.close()

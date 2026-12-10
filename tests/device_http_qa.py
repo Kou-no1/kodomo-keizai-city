@@ -570,6 +570,44 @@ def check_profile(pw, url, name):
         page.locator('[data-worksheet-id="S09-W07"]').wait_for()
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
         print(f'PASS: {name} mission: 4 roles, 31 conditions, compare/reset, reflection, links and unchanged storage.')
+        # RC18: all words have across-condition comparisons, with exact signed bars and retained selections.
+        count_compare = 0
+        for term_id in ['budget','income','spending','change','saving','purchase','sales','cost','profit','stock','deposit','interest','simple','compound','repayment','tax','public','revenue','allocation','carry','production','logistics','supply','demand','prices','import','export','exchange','weak-yen','trade-balance']:
+            page.goto(url+'glossary.html?term='+term_id, wait_until='domcontentloaded')
+            toggle = page.locator('[data-word-action=compare-toggle]')
+            toggle.wait_for()
+            assert toggle.get_attribute('aria-expanded') == 'false'
+            activate(toggle)
+            assert page.locator('.word-comparison').is_visible()
+            rows = page.locator('.word-comparison-row')
+            assert rows.count() == page.locator('[data-word-action=visual]').count()
+            assert rows.evaluate_all('(els)=>els.every(e=>{const p=e.parentElement,v=Number(e.dataset.amount),min=Number(p.dataset.min),max=Number(p.dataset.max),z=Number(p.dataset.zero),b=e.querySelector(".word-comparison-fill"),left=parseFloat(b.style.left),w=parseFloat(b.style.width);return v>=min&&v<=max&&Math.abs(left-Math.min(z,(v-min)/(max-min)*100))<0.001&&Math.abs(w-Math.abs(v/(max-min)*100))<0.001;})')
+            assert page.locator('.word-comparison-row[data-selected=true]').count() == 1
+            check_layout(page, (name,'all-comparison',term_id))
+            count_compare += rows.count()
+            if term_id in ['production','logistics','supply','demand','prices','import','export','exchange','weak-yen','trade-balance']:
+                assert page.locator('.word-scenes').count() == 1
+                page.locator('.word-scene').first.scroll_into_view_if_needed()
+                page.wait_for_function("()=>[...document.querySelectorAll('.word-scene img')].every(i=>i.complete&&i.naturalWidth>0)")
+        assert count_compare == 114
+        page.goto(url+'glossary.html?term=profit', wait_until='domcontentloaded')
+        activate(page.locator('[data-word-action=compare-toggle]'))
+        assert page.locator('.word-comparison-row .negative').count() == 1
+        activate(page.locator('[data-word-action=visual][data-id="3"]'))
+        assert page.locator('.word-comparison-row[data-selected=true]').get_attribute('data-amount') == '-4'
+        activate(page.locator('[data-word-action=compare-metric][data-id="0"]'))
+        assert page.locator('.word-comparison-row[data-selected=true]').get_attribute('data-amount') == '30'
+        assert page.locator('[data-word-action=visual][data-id="3"]').get_attribute('aria-pressed') == 'true'
+        page.screenshot(path=str(OUT / (name+'-glossary-compare.png')))
+        activate(page.locator('[data-word-action=compare-toggle]'))
+        assert not page.locator('.word-comparison').is_visible()
+        page.goto(url+'glossary.html?term=trade-balance', wait_until='domcontentloaded')
+        activate(page.locator('[data-word-action=compare-toggle]'))
+        assert page.locator('.word-comparison-row').evaluate_all('(els)=>els.map(e=>Number(e.dataset.amount))') == [3600,0,-2400,-4800]
+        assert page.locator('.word-comparison-row .negative').count() == 2
+        page.screenshot(path=str(OUT / (name+'-glossary-trade-compare.png')))
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        print(f'PASS: {name} comparison: all 30 words, 114 conditions, ten scene panels, signed scales and unchanged storage.')
         assert not errors, errors
         print(f'PASS: {name} city glossary: 5 illustrations, 18 interactive values, service and carryover tables and unchanged storage.')
         print(f'PASS: {name} bank glossary: 5 illustrations, 20 interactive values, interest schedules, loan breakdown and unchanged storage.')
