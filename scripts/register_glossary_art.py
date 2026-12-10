@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Register a complete reviewed WebP group in a local RC19+ checkout. Never pushes or deploys."""
+"""Register reviewed WebP groups in a local RC20+ checkout. Never pushes or deploys."""
 import argparse
 import hashlib
 import json
@@ -44,33 +44,39 @@ def read_manifest(root):
 def check_image(path, meta):
     data=path.read_bytes()
     with Image.open(path) as im:
-        if im.format!='WEBP' or im.width!=im.height or im.width<480 or im.width>2048:
-            raise ValueError('Expected square WebP, 480–2048px: '+str(path))
+        if im.format!='WEBP' or im.width!=im.height or im.width<480 or im.width>2048 or getattr(im,'n_frames',1)!=1:
+            raise ValueError('Expected single square WebP, 480–2048px: '+str(path))
         size=im.size
-        im.verify()
+        im.load()
     if meta['sha256']!=digest(data) or meta['bytes']!=len(data) or (meta['width'],meta['height'])!=size:
         raise ValueError('Review manifest mismatch: '+str(path))
     return data
 
-def prepare(root, pack, group):
+def prepare_groups(root, packs):
+    if not packs or any(g not in GROUPS for g in packs):
+        raise ValueError('Unknown or empty art group')
     current,oldrev=read_manifest(root)
     original={path:(root/path).read_bytes() for path in file_names(current)}
     if revision(original)!=oldrev:
         raise ValueError('Existing registered image hash mismatch; refusing to modify')
-    reviewed=json.loads((pack/'art-review.json').read_text(encoding='utf-8'))['files']
-    if set(reviewed)!=set(GROUPS[group]):
-        raise ValueError('Expected exactly six reviewed images for '+group)
     incoming={}
-    for name in GROUPS[group]:
-        path='assets/glossary/'+name+'.webp'
-        meta=reviewed[name]
-        if meta['path']!=path:
-            raise ValueError('Unexpected manifest path: '+path)
-        incoming[path]=check_image(pack/path,meta)
-        dest=root/path
-        if dest.exists() and dest.read_bytes()!=incoming[path]:
-            raise ValueError('Refusing to overwrite existing image: '+path)
-    groups=sorted(set(current+[group]))
+    for group,pack in packs.items():
+        manifest=json.loads((pack/'art-review.json').read_text(encoding='utf-8'))
+        if manifest.get('group',group)!=group:
+            raise ValueError('Review manifest group mismatch: '+group)
+        reviewed=manifest['files']
+        if set(reviewed)!=set(GROUPS[group]):
+            raise ValueError('Expected exactly six reviewed images for '+group)
+        for name in GROUPS[group]:
+            path='assets/glossary/'+name+'.webp'
+            meta=reviewed[name]
+            if meta['path']!=path:
+                raise ValueError('Unexpected manifest path: '+path)
+            incoming[path]=check_image(pack/path,meta)
+            dest=root/path
+            if dest.exists() and dest.read_bytes()!=incoming[path]:
+                raise ValueError('Refusing to overwrite existing image: '+path)
+    groups=sorted(set(current)|set(packs))
     merged={**original,**incoming}
     rev=revision(merged)
     sw=(root/'sw.js').read_text(encoding='utf-8')
@@ -81,22 +87,16 @@ def prepare(root, pack, group):
     sw=sw.replace(oldmarker,'const EXTRA_ART_REVISION='+json.dumps(rev)+';').replace(oldassets,'const EXTRA_ART_ASSETS='+json.dumps(['./'+p for p in file_names(groups)],separators=(',',':'))+';')
     return incoming,manifest_text(groups,rev),sw,groups,rev
 
-def main():
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--repo',type=Path,default=Path(__file__).resolve().parents[1])
-    p.add_argument('--pack',type=Path,required=True,help='Extracted directory containing assets/ and art-review.json')
-    p.add_argument('--group',choices=GROUPS,required=True)
-    p.add_argument('--reviewed',action='store_true',help='Confirm visual/educational review of all six images')
-    p.add_argument('--dry-run',action='store_true')
-    args=p.parse_args()
-    if not args.reviewed:
-        p.error('Visual review is required; pass --reviewed only after checking the images')
-    root=args.repo.resolve();pack=args.pack.resolve()
-    images,manifest,sw,groups,rev=prepare(root,pack,args.group)
+def prepare(root, pack, group):
+    return prepare_groups(root,{group:pack})
+
+def register(root, packs, dry_run=False):
+    # Validate every requested group before making any changes to the checkout.
+    images,manifest,sw,groups,rev=prepare_groups(root,packs)
     print('Verified:',len(images),'images; registered groups:',groups,'cache revision:',rev)
-    if args.dry_run:
+    if dry_run:
         print('Dry run only; no files written.')
-        return
+        return groups,rev
     for path,data in images.items():
         dest=root/path
         dest.parent.mkdir(parents=True,exist_ok=True)
@@ -105,6 +105,21 @@ def main():
     (root/'glossary-art-ready.mjs').write_text(manifest,encoding='utf-8')
     (root/'sw.js').write_text(sw,encoding='utf-8')
     print('Registered in local checkout only. Run node --test tests/*.test.mjs and browser QA before commit.')
+    return groups,rev
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--repo',type=Path,default=Path(__file__).resolve().parents[1])
+    p.add_argument('--pack',type=Path,required=True,help='Group folder, or parent containing supply/ and world/ for all')
+    p.add_argument('--group',choices=[*GROUPS,'all'],required=True)
+    p.add_argument('--reviewed',action='store_true',help='Confirm visual/educational review of the requested images')
+    p.add_argument('--dry-run',action='store_true')
+    args=p.parse_args()
+    if not args.reviewed:
+        p.error('Visual review is required; pass --reviewed only after checking the images')
+    root=args.repo.resolve();pack=args.pack.resolve()
+    packs={g:pack/g for g in GROUPS} if args.group=='all' else {args.group:pack}
+    register(root,packs,args.dry_run)
 
 if __name__=='__main__':
     main()

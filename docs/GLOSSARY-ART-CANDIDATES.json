@@ -1,0 +1,138 @@
+{
+  "version": "RC20",
+  "created": "2026-12-10",
+  "status": "candidate pack made, not registered",
+  "independentTeacherReview": "pending",
+  "pack": {
+    "name": "S09_glossary_art_RC20.zip",
+    "bytes": 8798404,
+    "sha256": "ee47a70a33c28175268fdef466c6a9d35beb6dae9a3865f7aaae8e9ec05d0a6d"
+  },
+  "expectedRevision": "-art-e10a54050915",
+  "sourceSheets": {
+    "supply": {
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "e63e8da2b370c566ebd94ee8d4af4363474d7f2c2ed4d7026781b5a8fbd591a0"
+    },
+    "world": {
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "eba7f47834e33d05a08dfda659d1f0136ccf39baa668ffe61d815005872910a8"
+    }
+  },
+  "files": [
+    {
+      "group": "supply",
+      "id": "supply-overview",
+      "path": "assets/glossary/supply-overview.webp",
+      "width": 500,
+      "height": 500,
+      "bytes": 109914,
+      "sha256": "f2f71757a6b82d60ea157ae9a789330896bffe812feb53047da8c45e292b2860"
+    },
+    {
+      "group": "supply",
+      "id": "production",
+      "path": "assets/glossary/production.webp",
+      "width": 500,
+      "height": 500,
+      "bytes": 100454,
+      "sha256": "e3c1515ccee9e5e45ff296e73b5472e36d79ede278107a2ffdeeaf4cd9589924"
+    },
+    {
+      "group": "supply",
+      "id": "logistics",
+      "path": "assets/glossary/logistics.webp",
+      "width": 500,
+      "height": 500,
+      "bytes": 83128,
+      "sha256": "65eac3d9ef46b85be64268d977fabda5636a925d9e32971712b73450858c59d3"
+    },
+    {
+      "group": "supply",
+      "id": "supply",
+      "path": "assets/glossary/supply.webp",
+      "width": 500,
+      "height": 500,
+      "bytes": 107044,
+      "sha256": "e181c5db5ffc693a190b0a8ec7f332f015779fb10d2d20b36c2737d3d0867a70"
+    },
+    {
+      "group": "supply",
+      "id": "demand",
+      "path": "assets/glossary/demand.webp",
+      "width": 500,
+      "height": 500,
+      "bytes": 96902,
+      "sha256": "d9d3082a41d0159afb3e97b5dd702a09b6376b8e504a9f5789c1fe0151fc6282"
+    },
+    {
+      "group": "supply",
+      "id": "prices",
+      "path": "assets/glossary/prices.webp",
+      "width": 500,
+      "height": 500,
+      "bytes": 102416,
+      "sha256": "784121645c1bc9dfb3768c5808607e591e74e1e825aaa27a93f8436fb4700375"
+    },
+    {
+      "group": "world",
+      "id": "world-overview",
+      "path": "assets/glossary/world-overview.webp",
+      "width": 500,
+      "height": 500,
+      "bytes": 118996,
+      "sha256": "9dad83714ce2e2c3294b5e9a1c8c5f957dd79753f408d78ec67f1b85fbed3b8a"
+    },
+    {
+      "group": "world",
+      "id": "import",
+      "path": "assets/glossary/import.webp",
+      "width": 500,
+      "height": 500,
+      "bytes": 94176,
+      "sha256": "48eff511238b324f8973a41d2b2aed49d037414afcd5cb621b9d0398245fb332"
+    },
+    {
+      "group": "world",
+      "id": "export",
+      "path": "assets/glossary/export.webp",
+      "width": 500,
+      "height": 500,
+      "bytes": 104224,
+      "sha256": "cf582153d218e46c3707d588eef6f1b34696fbd210454377a4196297f017465b"
+    },
+    {
+      "group": "world",
+      "id": "exchange",
+      "path": "assets/glossary/exchange.webp",
+      "width": 500,
+      "height": 500,
+      "bytes": 101642,
+      "sha256": "6f2bbd6589c21b0a17d6f7546d0386bf851a01974c109e397933b02dadbdc8a6"
+    },
+    {
+      "group": "world",
+      "id": "weak-yen",
+      "path": "assets/glossary/weak-yen.webp",
+      "width": 500,
+      "height": 500,
+      "bytes": 101398,
+      "sha256": "a9a80fd9c661f5aa0663f0609e7457f921a9a301b2ba97a847b5fe75775206ff"
+    },
+    {
+      "group": "world",
+      "id": "trade-balance",
+      "path": "assets/glossary/trade-balance.webp",
+      "width": 500,
+      "height": 500,
+      "bytes": 98830,
+      "sha256": "d42e5cae18e262ddae1ddc7c1fd0fdb0550c7d8d6c6eb6bccda2504c32a37701"
+    }
+  ]
+}
