@@ -463,6 +463,46 @@ def check_profile(pw, url, name):
         page.locator('[data-worksheet-id="S09-W09"]').wait_for()
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
         print(f'PASS: {name} world glossary: 5 terms, 20 conditions, signed differences, exact bars, worksheet link and unchanged storage.')
+        # Cross-topic map: 4 topics, 11 conditions, exact causal nodes and no record writes.
+        page.goto(url, wait_until='domcontentloaded')
+        page.locator('.learning-path').wait_for()
+        page.locator('a[href="economy-map.html"]').click()
+        page.locator('#map-topics .map-topic').first.wait_for()
+        assert page.locator('#map-topics .map-topic').count() == 4
+        map_conditions = 0
+        for topic, choices in [('fuel',['normal','fuel']),('delivery',['normal','route']),('exchange',['100','120','150','180']),('tax',['5','10','15'])]:
+            activate(page.locator(f'[data-map-action=topic][data-id="{topic}"]'))
+            for choice in choices:
+                activate(page.locator(f'[data-map-action=choice][data-id="{choice}"]'))
+                assert page.locator('.map-result').count() == 0
+                assert page.locator('[data-map-action=reveal]').is_disabled()
+                activate(page.locator('[data-map-action=predict][data-id="same"]'))
+                activate(page.locator('[data-map-action=reveal]'))
+                page.locator('.map-result').wait_for()
+                assert page.locator('.map-node').count() >= 4
+                assert page.locator('.map-node').evaluate_all('(els)=>els.every(e=>Number(e.dataset.after)-Number(e.dataset.before)===Number(e.dataset.delta))')
+                assert page.locator('[data-map-action=choice],[data-map-action=predict]').evaluate_all('(els)=>els.every(e=>e.getBoundingClientRect().height>=48)')
+                check_layout(page, (name,'economy-map',topic,choice))
+                map_conditions += 1
+        assert map_conditions == 11
+        page.goto(url+'economy-map.html?case=fuel', wait_until='domcontentloaded')
+        activate(page.locator('[data-map-action=predict][data-id="down"]'))
+        activate(page.locator('[data-map-action=reveal]'))
+        assert '予想と同じ結果' in page.locator('.map-feedback').inner_text()
+        assert page.locator('[data-node=wallet]').get_attribute('data-after') == '20'
+        assert page.locator('[data-node=gross]').get_attribute('data-after') == '28'
+        page.screenshot(path=str(OUT / (name+'-economy-map.png')))
+        activate(page.locator('[data-map-action=ruby]'))
+        assert page.locator('.map-result').count() == 1
+        activate(page.locator('[data-map-action=ruby]'))
+        page.locator('[data-node=price] a').click()
+        page.locator('#selected-word-title').wait_for()
+        assert page.locator('#selected-word-title').inner_text() == '物価'
+        page.locator('a[href="economy-map.html?case=fuel"]').click()
+        page.locator('#map-topics').wait_for()
+        assert page.locator('.map-result').count() == 0
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        print(f'PASS: {name} economy map: 4 themes, 11 conditions, prediction, reset, term links and unchanged storage.')
         assert not errors, errors
         print(f'PASS: {name} city glossary: 5 illustrations, 18 interactive values, service and carryover tables and unchanged storage.')
         print(f'PASS: {name} bank glossary: 5 illustrations, 20 interactive values, interest schedules, loan breakdown and unchanged storage.')

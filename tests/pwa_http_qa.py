@@ -171,6 +171,18 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.locator('[data-worksheet-id="S09-W09"]').wait_for()
             assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
             print('PASS: offline world glossary signed balance and paper-linked route; learning storage unchanged.')
+            page.goto(url+'economy-map.html?case=fuel')
+            page.locator('[data-map-action=predict][data-id="down"]').click()
+            page.locator('[data-map-action=reveal]').click()
+            assert page.locator('[data-node=wallet]').get_attribute('data-after') == '20'
+            assert page.locator('[data-node=gross]').get_attribute('data-after') == '28'
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            page.locator('[data-node=price] a').click()
+            page.locator('#selected-word-title').wait_for()
+            page.locator('a[href="economy-map.html?case=fuel"]').click()
+            page.locator('#map-topics').wait_for()
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            print('PASS: offline economy map, prediction and glossary round trip; learning storage unchanged.')
             ctx.set_offline(False)
         finally:
             ctx.close()
