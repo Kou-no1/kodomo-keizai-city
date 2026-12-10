@@ -1,6 +1,6 @@
 # こども経済シティ
 
-まなびたね / S09 — v1.0.0-rc.22 公開候補。
+まなびたね / S09 — v1.0.0-rc.23 公開候補。
 
 家計・買い物・店舗経営・銀行・行政予算・物流・街全体の経済循環・経済調査・国際交易の9モードと、学年別おすすめを収録。数値は架空の学習モデルであり、実際の税制・金融商品・相場ではありません。
 
@@ -10,7 +10,7 @@
 
 ## 検証
 
-- `node --test tests/*.test.mjs`：RC22でNode 180項目＋画像受入のPython 6項目（RC21は179項目・6項目・4ジョブ合格）。販売教材の内部12項目は別管理。
+- `node --test tests/*.test.mjs`：RC23でNode 181項目＋画像受入のPython 6項目（RC22はNode180/180、Python6/6、3端末相当試験合格・実HTTP試験の旧版キャッシュ名参照で失敗）。販売教材の内部12項目は別管理。
 - `python -m pip install playwright==1.57.0`、`python -m playwright install chromium webkit`：ブラウザ試験用。
 - `python tests/pwa_http_qa.py`：実HTTP・永続保存・別タブ保存競合・オフライン再起動。
 - `python tests/device_http_qa.py`：PC・Android相当・iPhone相当の3環境で各44入口、保存・レイアウト・操作領域を確認。
@@ -82,3 +82,7 @@ RC21：実ファイル・候補台帳・登録分野・Service Workerの版と�
 RC21（167a1c2c）の [push CI](https://github.com/Kou-no1/kodomo-keizai-city/actions/runs/48575163756) は4ジョブ成功、Node179/179・Python6/6。画像登録前のため追加画像の実デコード確認は0点。
 
 RC22：前回のGit差分から復元した12点のWebP（1,219,124 bytes）を候補台帳のSHA-256とGit blob SHAに照合し、画像・台帳・Service Workerの設定を同じコミットで公開候補ブランチに登録。全30用語の専用画像、6分野全景がそろう。画像完全登録をCIの必須条件に変更。既存24点・学習モデル・保存キー・無料PDFは不変。教員査読、物理端末、正式公開は別のゲート。登録後のCI結果は対象コミットで確認する。
+
+RC22（fc5fba5d）の [push CI](https://github.com/Kou-no1/kodomo-keizai-city/actions/runs/48579568231)：Node180/180、Python6/6、画像完全登録検査、PC・Android・iPhone相当の3ジョブは成功。実HTTP試験はテストがRC21のキャッシュ名を固定参照したため失敗。画像欠落とは区別する。
+
+RC23：実HTTP試験のキャッシュ名を実行中のVERSION・登録スコープ・画像リビジョンから組み立てるよう修正。全30語＋6全景の実キャッシュ・応答バイト一致・デコード、永続ブラウザのオフライン再起動後も全36枚が一致することを検証する試験を追加。公開候補の画像本体・モデル・保存キー・無料教材は変更しない。結果はRC23のCI参照。物理端末・教員査読・正式公開は未実施。

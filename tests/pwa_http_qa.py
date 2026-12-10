@@ -13,6 +13,41 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 KEY = 'manabitane.s09.economy-city.v1'
 
+def verify_offline_art(page):
+    return page.evaluate("""async()=>{
+        const {VERSION}=await import('./core.mjs');
+        const {TERM_ART,CATEGORY_ART}=await import('./glossary-visual.mjs');
+        const {ADDITIONAL_ART}=await import('./glossary-extra-art.mjs');
+        const {ART_REVISION}=await import('./glossary-art-ready.mjs');
+        const registration=await navigator.serviceWorker.getRegistration(location.href);
+        if(!registration||!navigator.serviceWorker.controller)throw Error('Current worker does not control page');
+        const key='manabitane-s09-keizai:'+registration.scope+':v'+VERSION+ART_REVISION;
+        const keys=await caches.keys();
+        if(!keys.includes(key))throw Error('Current art cache missing: '+key+'; available: '+keys.join(', '));
+        const cache=await caches.open(key);
+        const termPaths=Object.values(TERM_ART).map(a=>'assets/'+a.path);
+        const categoryPaths=Object.values(CATEGORY_ART).map(p=>'assets/'+p);
+        const paths=[...termPaths,...categoryPaths],newPaths=new Set(ADDITIONAL_ART.paths);
+        if(new Set(paths).size!==36||termPaths.length!==30||categoryPaths.length!==6||newPaths.size!==12)
+            throw Error('Incomplete dedicated image catalog');
+        const results=[];
+        // Decode serially to avoid keeping dozens of image bitmaps in memory.
+        for(const p of paths){
+            const url=new URL(p,registration.scope).href;
+            const cached=await cache.match(url);
+            if(!cached||!cached.ok)throw Error('Registered image missing from offline cache: '+p);
+            const response=await fetch(url);
+            if(!response.ok)throw Error('Offline image load failed: '+p);
+            const [a,b]=await Promise.all([cached.arrayBuffer(),response.arrayBuffer()]);
+            const x=new Uint8Array(a),y=new Uint8Array(b);
+            if(x.length!==y.length||!x.every((v,i)=>v===y[i]))throw Error('Worker response differs from cached image: '+p);
+            const bitmap=await createImageBitmap(new Blob([b],{type:'image/webp'}));
+            results.push({path:p,width:bitmap.width,height:bitmap.height,new:newPaths.has(p)});
+            bitmap.close();
+        }
+        return {key,newImages:newPaths.size,termImages:termPaths.length,categoryImages:categoryPaths.length,results};
+    }""")
+
 class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -211,31 +246,17 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.wait_for_function("()=>[...document.querySelectorAll('.word-scene img')].every(i=>i.complete&&i.naturalWidth>0)")
             assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
             print('PASS: offline all-condition comparison, scene images and unchanged learner storage.')
-            # RC21: check actual registered binary images in the offline cache and decode every image.
-            registered_art = page.evaluate("""async()=>{
-                const {ADDITIONAL_ART}=await import('./glossary-extra-art.mjs');
-                const {ART_REVISION}=await import('./glossary-art-ready.mjs');
-                const keys=await caches.keys();
-                const key=keys.find(k=>k.startsWith('manabitane-s09-keizai:')&&k.endsWith('v1.0.0-rc.21'+ART_REVISION));
-                if(!key)throw Error('Current art cache missing');
-                const cache=await caches.open(key);
-                const results=await Promise.all(ADDITIONAL_ART.paths.map(async p=>{
-                    const url=new URL(p,location.href).href;
-                    const cached=await cache.match(url);
-                    if(!cached)throw Error('Registered image missing from offline cache: '+p);
-                    const r=await fetch(url);
-                    if(!r.ok)throw Error('Offline image load failed: '+p);
-                    const blob=await r.blob();
-                    const bmp=await createImageBitmap(blob);
-                    const result={path:p,width:bmp.width,height:bmp.height};
-                    bmp.close();return result;
-                }));
-                return {expected:ADDITIONAL_ART.paths.length,results};
-            }""")
-            assert registered_art['expected'] == len(registered_art['results'])
-            assert all(x['width']==x['height'] and 480<=x['width']<=2048 for x in registered_art['results'])
+            # RC23: use the actual running module version and exact SW scope, never a hardcoded RC suffix.
+            # Verify all thirty dedicated terms and all six overviews, including all new art.
+            registered_art = verify_offline_art(page)
+            assert registered_art['newImages'] == 12
+            assert registered_art['termImages'] == 30
+            assert registered_art['categoryImages'] == 6
+            assert len(registered_art['results']) == 36
+            assert all(480 <= min(x['width'],x['height']) and max(x['width'],x['height']) <= 2048 for x in registered_art['results'])
+            assert all(x['width']==500 and x['height']==500 for x in registered_art['results'] if x['new'])
             assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
-            print('PASS: offline registered dedicated art:',registered_art['expected'],'images (0 means pending, not complete).')
+            print('PASS: all 36 dedicated glossary images decode offline from exact current scoped cache; learner storage unchanged.')
             ctx.set_offline(False)
         finally:
             ctx.close()
@@ -249,6 +270,12 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.locator('.learning-path').wait_for()
             assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
             page.wait_for_function('navigator.serviceWorker.controller !== null')
+            # Verify the same full art cache after restarting the persistent browser profile offline.
+            restarted_art = verify_offline_art(page)
+            assert restarted_art['key'] == registered_art['key']
+            assert restarted_art['results'] == registered_art['results']
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            print('PASS: all 36 glossary images survive offline persistent-profile restart.')
             ctx.set_offline(False)
             page.reload()
             page.locator('.learning-path').wait_for()
