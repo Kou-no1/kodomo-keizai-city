@@ -211,6 +211,31 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.wait_for_function("()=>[...document.querySelectorAll('.word-scene img')].every(i=>i.complete&&i.naturalWidth>0)")
             assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
             print('PASS: offline all-condition comparison, scene images and unchanged learner storage.')
+            # RC21: check actual registered binary images in the offline cache and decode every image.
+            registered_art = page.evaluate("""async()=>{
+                const {ADDITIONAL_ART}=await import('./glossary-extra-art.mjs');
+                const {ART_REVISION}=await import('./glossary-art-ready.mjs');
+                const keys=await caches.keys();
+                const key=keys.find(k=>k.startsWith('manabitane-s09-keizai:')&&k.endsWith('v1.0.0-rc.21'+ART_REVISION));
+                if(!key)throw Error('Current art cache missing');
+                const cache=await caches.open(key);
+                const results=await Promise.all(ADDITIONAL_ART.paths.map(async p=>{
+                    const url=new URL(p,location.href).href;
+                    const cached=await cache.match(url);
+                    if(!cached)throw Error('Registered image missing from offline cache: '+p);
+                    const r=await fetch(url);
+                    if(!r.ok)throw Error('Offline image load failed: '+p);
+                    const blob=await r.blob();
+                    const bmp=await createImageBitmap(blob);
+                    const result={path:p,width:bmp.width,height:bmp.height};
+                    bmp.close();return result;
+                }));
+                return {expected:ADDITIONAL_ART.paths.length,results};
+            }""")
+            assert registered_art['expected'] == len(registered_art['results'])
+            assert all(x['width']==x['height'] and 480<=x['width']<=2048 for x in registered_art['results'])
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            print('PASS: offline registered dedicated art:',registered_art['expected'],'images (0 means pending, not complete).')
             ctx.set_offline(False)
         finally:
             ctx.close()

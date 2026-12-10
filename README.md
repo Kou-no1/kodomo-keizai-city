@@ -1,6 +1,6 @@
 # こども経済シティ
 
-まなびたね / S09 — v1.0.0-rc.20 公開候補。
+まなびたね / S09 — v1.0.0-rc.21 公開候補。
 
 家計・買い物・店舗経営・銀行・行政予算・物流・街全体の経済循環・経済調査・国際交易の9モードと、学年別おすすめを収録。数値は架空の学習モデルであり、実際の税制・金融商品・相場ではありません。
 
@@ -10,7 +10,7 @@
 
 ## 検証
 
-- `node --test tests/*.test.mjs`：RC20でNode 174項目＋画像受入のPython 6項目（RC19は174項目と4ジョブ合格）。販売教材の内部12項目は別管理。
+- `node --test tests/*.test.mjs`：RC21でNode 179項目＋画像受入のPython 6項目（RC20はNode174項目・Python6項目と4ジョブ合格）。販売教材の内部12項目は別管理。
 - `python -m pip install playwright==1.57.0`、`python -m playwright install chromium webkit`：ブラウザ試験用。
 - `python tests/pwa_http_qa.py`：実HTTP・永続保存・別タブ保存競合・オフライン再起動。
 - `python tests/device_http_qa.py`：PC・Android相当・iPhone相当の3環境で各44入口、保存・レイアウト・操作領域を確認。
@@ -74,3 +74,7 @@ RC19：図鑑6分野の導入イラスト表示、残り2分野の原画受入�
 RC19（d1f4f85d）の [push CI](https://github.com/Kou-no1/kodomo-keizai-city/actions/runs/48555410848) は4ジョブ成功、174/174単体。
 
 RC20：残り2分野の候補原画を2シートからWebP 12点（各500×500px、1,219,124 bytes）へ切り出し、レビュー用画像とSHA-256を含む外部パックを作成。GitHubへの画像バイナリ転送は未完了で、専用用語原画登録は20/30のまま。候補の作成・目視確認と登録・教員査読は区別。登録スクリプトに `--group all` と全点のデコード・書込前検証を追加、Python 6試験をローカル成功、CIにも追加。実際の候補12点は隔離した受入用フィクスチャで検証・登録・再登録成功。公開・販売なし。候補パックの照合情報は [画像台帳](docs/GLOSSARY-ART-CANDIDATES.json)。
+
+RC20（efe63539）の [push CI](https://github.com/Kou-no1/kodomo-keizai-city/actions/runs/48571498556) は4ジョブ成功、Node174/174、Python6/6。
+
+RC21：実ファイル・候補台帳・登録分野・Service Workerの版とキャッシュ対象を照合する `node scripts/verify-glossary-release.mjs` と、12点の登録完了を要求する `--require-complete` を追加。通常CIは未登録を明示し、破損・孤立ファイル・設定不整合を拒否。登録後の実HTTPオフライン画像デコード試験も追加。画像バイナリは別途Git適用用差分で提供し、このコミットでの登録は0点。CI合格と正式公開・査読を区別。
