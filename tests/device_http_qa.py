@@ -401,6 +401,33 @@ def check_profile(pw, url, name):
         assert page.locator('.word-year-table tbody tr').nth(1).locator('td').last.inner_text() == '30'
         page.screenshot(path=str(OUT / (name+'-city-visual.png')))
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        # Supply-chain glossary: 20 model-backed conditions, exact visible diagram values, no record changes.
+        supply_visuals = 0
+        for term_id in ['production','logistics','supply','demand','prices']:
+            page.goto(url+'glossary.html?term='+term_id, wait_until='domcontentloaded')
+            page.locator('.word-diagram').wait_for()
+            assert page.locator('[data-word-action=visual]').count() == 4
+            for i in range(4):
+                activate(page.locator('[data-word-action=visual]').nth(i))
+                assert page.locator('.word-formula').count() == 1
+                assert page.locator('.word-metric').count() >= 4
+                rows = page.locator('.word-bar-row')
+                assert rows.count() >= 4
+                assert rows.evaluate_all('(els)=>els.every(e=>{const n=Number(e.dataset.amount),w=parseFloat(e.querySelector(".word-bar-fill").style.width),max=document.querySelector("#selected-word-title").innerText==="物価"?12:24;return Number.isInteger(n)&&n>=0&&n<=max&&Math.abs(w-n/max*100)<0.001&&e.querySelector("strong").textContent.startsWith(n+" ");})')
+                assert page.locator('[data-word-action=visual]').evaluate_all('(els)=>els.every(e=>e.getBoundingClientRect().height>=48)')
+                check_layout(page, (name,'supply-visual',term_id,i))
+                supply_visuals += 1
+        assert supply_visuals == 20
+        page.goto(url+'glossary.html?term=logistics', wait_until='domcontentloaded')
+        activate(page.locator('[data-word-action=visual][data-id="1"]'))
+        assert page.locator('.word-formula').inner_text() == '16 − 8 ＝ 8 袋（工場に残る分）'
+        assert page.locator('.word-bar-row').evaluate_all('(els)=>els.map(e=>Number(e.dataset.amount))') == [16,16,16,8,8]
+        page.screenshot(path=str(OUT / (name+'-supply-visual.png')))
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        page.locator('a[href="index.html?worksheet=S09-W06"]').click()
+        page.locator('[data-worksheet-id="S09-W06"]').wait_for()
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        print(f'PASS: {name} supply glossary: 5 terms, 20 conditions, exact bars, worksheet link and unchanged storage.')
         assert not errors, errors
         print(f'PASS: {name} city glossary: 5 illustrations, 18 interactive values, service and carryover tables and unchanged storage.')
         print(f'PASS: {name} bank glossary: 5 illustrations, 20 interactive values, interest schedules, loan breakdown and unchanged storage.')

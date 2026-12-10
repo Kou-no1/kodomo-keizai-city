@@ -12,10 +12,22 @@ function drawList(){const terms=searchTerms(category,search.value);count.textCon
  list.replaceChildren(...terms.map(t=>{const c=getCategory(t.category),b=button(undefined,'term',t.id);b.className='word-card';b.setAttribute('aria-expanded',String(selected===t.id));const copy=el('div',undefined,'word-copy');copy.append(el('small',c.name),el('strong',t.title),el('span',t.reading,'word-reading'),el('p',t.short),el('span','くわしく見る →','word-cta'));b.append(image(c,t),copy);return b;}));
 }
 function visualTable(data){if(!data)return null;const wrap=el('div',undefined,'word-table-wrap');const tab=el('table',undefined,'word-year-table');const cap=el('caption',data.caption);tab.append(cap);const thead=el('thead'),hr=el('tr');for(const label of data.columns){const th=el('th',label);th.scope='col';hr.append(th);}thead.append(hr);tab.append(thead);const tb=el('tbody');for(const row of data.rows){const tr=el('tr');row.forEach((v,i)=>{const cell=el(i===0?'th':'td',v);if(i===0)cell.scope='row';tr.append(cell);});tb.append(tr);}tab.append(tb);wrap.append(tab);return wrap;}
+function visualDiagram(d){
+ const figure=el('figure',undefined,'word-diagram'),cap=el('figcaption',d.caption);
+ figure.append(cap,el('p','すべての棒は 0〜'+d.max+' '+d.unit+' の同じ尺度です。','word-diagram-scale'));
+ const list=el('ul',undefined,'word-bar-list');
+ for(const item of d.rows){
+  const li=el('li',undefined,'word-bar-row'),label=el('span',item.label),val=el('strong',String(item.amount)+' '+d.unit);
+  const track=el('span',undefined,'word-bar-track'),bar=el('span',undefined,'word-bar-fill');
+  track.setAttribute('aria-hidden','true');bar.style.width=(item.amount/d.max*100)+'%';track.append(bar);
+  li.dataset.amount=String(item.amount);li.append(label,val,track);list.append(li);
+ }
+ figure.append(list);return figure;
+}
 function visualPanel(t){const v=VISUAL_EXAMPLES[t.id];if(!v)return null;const picked=visualChoice??v.initial,r=visualResult(t.id,picked);if(!r)return null;
  const section=el('section',undefined,'word-visual-panel');section.append(el('h3','数字でたしかめよう'),el('p',v.prompt),el('p','変えない条件：'+v.fixed,'word-fixed'));
  const opts=el('div',undefined,'word-choices');opts.setAttribute('role','group');opts.setAttribute('aria-label',v.control);for(const o of v.values){const b=button(o.label,'visual',String(o.id));b.setAttribute('aria-pressed',String(picked===o.id));opts.append(b);}section.append(el('h4',v.control),opts);
- const metrics=el('div',undefined,'word-metrics');for(const m of r.metrics){const box=el('div',undefined,'word-metric');box.append(el('span',m.label),el('strong',m.amount.toLocaleString('ja-JP')+' '+m.unit));if(m.label==='利益'&&m.amount<0){box.classList.add('word-loss');box.append(el('small','赤字（費用が売上を上回る）'));}metrics.append(box);}section.append(metrics,el('p',r.formula,'word-formula'));if(r.table)section.append(visualTable(r.table));if(t.category==='bank')section.append(el('p','架空の学習条件です。実際の金利・商品・契約・税・手数料とは異なります。','subtle'));if(t.category==='city')section.append(el('p','税率・費用・翌年への残額は架空の学習条件です。実際の税法や自治体の予算制度とは異なります。金額だけで政策の優劣を決めません。','subtle'));return section;
+ const metrics=el('div',undefined,'word-metrics');for(const m of r.metrics){const box=el('div',undefined,'word-metric');box.append(el('span',m.label),el('strong',m.amount.toLocaleString('ja-JP')+' '+m.unit));if(m.label==='利益'&&m.amount<0){box.classList.add('word-loss');box.append(el('small','赤字（費用が売上を上回る）'));}metrics.append(box);}section.append(metrics,el('p',r.formula,'word-formula'));if(r.diagram)section.append(visualDiagram(r.diagram));if(r.table)section.append(visualTable(r.table));if(t.category==='supply')section.append(el('p','架空の一商品・一回の物流模型です。原料1袋分から製品1袋を作る単純化で、現実の生産量や需要、物価を予測しません。','subtle'));if(t.category==='bank')section.append(el('p','架空の学習条件です。実際の金利・商品・契約・税・手数料とは異なります。','subtle'));if(t.category==='city')section.append(el('p','税率・費用・翌年への残額は架空の学習条件です。実際の税法や自治体の予算制度とは異なります。金額だけで政策の優劣を決めません。','subtle'));return section;
 }
 function relatedPanel(t){const section=el('section',undefined,'word-related');section.append(el('h3','つながることば'),el('p','関連することばも学んで、しくみをつなげよう。'));const options=el('div',undefined,'word-choices');for(const id of relatedTerms(t.id)){const term=getTerm(id);if(!term)continue;const b=button(term.title+' →','related',id);options.append(b);}section.append(options);return section;}
 function openTerm(id,clear=false){const t=getTerm(id);if(!t)return;if(clear){category=t.category;search.value='';drawCategories();}selected=id;answer=null;visualChoice=null;drawList();drawDetail();detail.querySelector('h2')?.focus({preventScroll:true});detail.scrollIntoView({block:'start'});}
@@ -27,7 +39,7 @@ function drawDetail(){const t=getTerm(selected);if(!t){detail.hidden=true;detail
  const example=el('section',undefined,'word-example');example.append(el('h3','たとえば'),el('p',t.example));article.append(example);const visual=visualPanel(t);if(visual)article.append(visual);
  const quiz=el('section',undefined,'word-quiz');quiz.append(el('h3','わかったかな？'),el('p',t.question));const choices=el('div',undefined,'word-choices');t.choices.forEach((v,i)=>{const b=button(v,'answer',String(i));b.setAttribute('aria-pressed',String(answer===i));choices.append(b);});quiz.append(choices);
  if(answer!==null){const r=checkTerm(t.id,answer);const feedback=el('p',r.correct?'正解！ '+r.why:r.why,r.correct?'word-correct':'word-retry');feedback.setAttribute('role','status');quiz.append(feedback);if(!r.correct)quiz.append(button('もう一度えらぶ','retry'));}article.append(quiz);
- const next=el('section',undefined,'word-next');next.append(el('h3','体験につなげよう'),el('p','街の学習で「'+c.lesson+'」を選んでみよう。'),link('街の学習に戻る','index.html'),link('関連する比較デモ（記録なし）','teacher.html?topic='+encodeURIComponent(c.demo)),link('ニュース研究所へ','research.html?case='+({money:'wages',shop:'prices',bank:'interest',city:'tax',supply:'fuel',world:'exchange'}[c.id]||'prices')));article.append(relatedPanel(t),next);
+ const next=el('section',undefined,'word-next');next.append(el('h3','体験につなげよう'),el('p','街の学習で「'+c.lesson+'」を選んでみよう。'),link('街の学習に戻る','index.html'),link('関連する比較デモ（記録なし）','teacher.html?topic='+encodeURIComponent(c.demo)),link('ニュース研究所へ','research.html?case='+({money:'wages',shop:'prices',bank:'interest',city:'tax',supply:'fuel',world:'exchange'}[c.id]||'prices')));if(c.id==='supply')next.append(link('紙ワークW06から物流を体験','index.html?worksheet=S09-W06'));article.append(relatedPanel(t),next);
  detail.replaceChildren(article);detail.hidden=false;
  if(ruby)applyFurigana(article,true);
 }

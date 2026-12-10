@@ -24,3 +24,16 @@
 
 /* Numerical schedules: explicit column labels and scoped horizontal scrolling on small screens. */
 .word-table-wrap{overflow-x:auto;max-width:100%;margin:14px 0;border:1px solid #c6d7cb;border-radius:12px;background:#fffdf7}.word-year-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;table-layout:fixed;font-size:.9rem}.word-year-table caption{font-weight:800;text-align:left;padding:10px;background:#e8f2e9}.word-year-table th,.word-year-table td{border-bottom:1px solid #d7e0d6;padding:9px 6px;text-align:right;overflow-wrap:anywhere}.word-year-table th:first-child{text-align:left;width:17%}.word-year-table thead th{font-size:.82rem;background:#f2f5ef}.word-year-table tbody tr:last-child{background:#e5efe4;font-weight:800}.word-year-table td{white-space:normal}@media(max-width:480px){.word-year-table{font-size:.78rem}.word-year-table thead th{font-size:.73rem}.word-year-table th,.word-year-table td{padding:7px 4px}}
+
+/* RC13: common zero-based exact scales, not decorative approximate quantities. */
+.word-diagram{margin:16px 0;padding:14px;border:1px solid #acc6c0;border-radius:14px;background:#f6faf7;color:#183c38;min-width:0}
+.word-diagram figcaption{font-weight:800;line-height:1.5;font-size:1.05rem}
+.word-diagram-scale{font-size:.86rem;color:#405e58;margin:5px 0 14px}
+.word-bar-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.word-bar-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:5px 10px;min-width:0}
+.word-bar-row>span:first-child{font-weight:700;overflow-wrap:anywhere}
+.word-bar-row strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.word-bar-track{grid-column:1/-1;height:15px;display:block;border:1px solid #889e98;border-radius:5px;background:#fff;overflow:hidden}
+.word-bar-fill{display:block;height:100%;background:#367f71}
+.word-visual-panel [data-word-action=visual]{min-height:48px}
+@media(max-width:360px){.word-diagram{padding:10px}.word-bar-row{gap:4px 8px}.word-bar-row strong{font-size:.85rem}}

@@ -150,6 +150,16 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.goto(url)
             page.locator('.learning-path').wait_for()
             print('PASS: offline municipal glossary and two-year budget comparison; learning storage unchanged.')
+            page.goto(url+'glossary.html?term=logistics')
+            page.locator('.word-diagram').wait_for()
+            page.locator('[data-word-action=visual][data-id="1"]').click()
+            assert page.locator('.word-formula').inner_text() == '16 − 8 ＝ 8 袋（工場に残る分）'
+            assert page.locator('.word-bar-row').evaluate_all('(els)=>els.map(e=>Number(e.dataset.amount))') == [16,16,16,8,8]
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            page.locator('a[href="index.html?worksheet=S09-W06"]').click()
+            page.locator('[data-worksheet-id="S09-W06"]').wait_for()
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            print('PASS: offline supply glossary exact diagram and paper-linked route; learning storage unchanged.')
             ctx.set_offline(False)
         finally:
             ctx.close()

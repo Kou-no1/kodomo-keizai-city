@@ -1,7 +1,8 @@
-// RC10 term-specific illustrations and exact fictional examples. No persistence.
+// RC13 term-specific illustrations and exact fictional examples. No persistence.
 import {shopReplay} from './shop.mjs';
 import {bankInterest,bankLoan} from './bank.mjs';
 import {mayorReplay,MAYOR_SERVICES} from './mayor.mjs';
+import {supplyExamples} from './glossary-supply.mjs';
 export const MONEY_ART=Object.freeze(Object.fromEntries(Object.entries({
  "budget": [
   "予算",
@@ -321,6 +322,7 @@ const cityExamples={
 };
 
 const examples={
+ ...supplyExamples,
  ...cityExamples,
  ...shopExamples,
  ...bankExamples,
@@ -331,8 +333,8 @@ const examples={
  saving:{prompt:'毎月5Cずつ残せるとき、期間を変えると合計はいくら？',control:'残す期間',values:[1,2,3,4].map(v=>({id:v,label:v+'か月'})),initial:4,fixed:'毎月5C・利息なし・最初の貯蓄0C',labels:['貯蓄の合計'],calc:v=>[5*v],formula:v=>'5 × '+v+' ＝ '+5*v+' C'}
 };
 function freeze(v){if(v&&typeof v==='object'&&!Object.isFrozen(v)){Object.values(v).forEach(freeze);Object.freeze(v);}return v;}
-export const VISUAL_EXAMPLES=freeze(Object.fromEntries(Object.entries(examples).map(([id,{calc,formula,table,...data}])=>[id,data])));
+export const VISUAL_EXAMPLES=freeze(Object.fromEntries(Object.entries(examples).map(([id,{calc,formula,table,diagram,...data}])=>[id,data])));
 export function visualResult(id,value){
- const e=examples[id];if(!e||!e.values.some(x=>x.id===value))return null;
- return {metrics:e.calc(value).map((amount,i)=>({label:e.labels[i],amount,unit:e.units?.[i]||'C'})),formula:e.formula(value),...(e.table?{table:e.table(value)}:{})};
+ const e=Object.hasOwn(examples,id)?examples[id]:null;if(!e||!e.values.some(x=>x.id===value))return null;
+ return {metrics:e.calc(value).map((amount,i)=>({label:e.labels[i],amount,unit:e.units?.[i]||'C'})),formula:e.formula(value),...(e.table?{table:e.table(value)}:{}),...(e.diagram?{diagram:e.diagram(value)}:{})};
 }
