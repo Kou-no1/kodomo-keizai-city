@@ -86,3 +86,5 @@ body[data-learning-grade="p1"] .path-card [data-path-cta],body[data-learning-gra
 .contrast .w01-coin{border-color:#111;color:#000;background:white}.contrast .w01-coin.used{border:2px solid #111;background:#ddd}
 @media(max-width:630px){.w01-coin-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:340px}}
 @media print{.w01-coin{color:#000;background:#fff;border-color:#000}.w01-coin.used{color:#000;background:#fff;border-style:double}}
+
+.worksheet-card h2{font-size:1.04rem;line-height:1.45;margin:7px 0}.worksheet-card [data-worksheet-cta],.worksheet-entry{min-height:56px;min-width:48px;font-size:1rem;white-space:normal}.worksheet-guide .actions button{min-height:48px}

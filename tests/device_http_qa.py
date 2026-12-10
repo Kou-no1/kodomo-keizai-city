@@ -84,6 +84,57 @@ def check_profile(pw, url, name):
                 activate(page.locator('header [data-action=home]'))
                 page.locator('.learning-path').wait_for()
         assert count == 44
+        # Dedicated worksheet context: entry must be read-only, explicit starts use existing engines.
+        paper_ctx = browser.new_context(**options)
+        try:
+            paper = paper_ctx.new_page()
+            paper.set_default_timeout(12000)
+            paper.on('pageerror', lambda e: errors.append(str(e)))
+            targets = [('shopping','mission','first'),(None,'lesson','budget'),('store','shop','stationery'),('bank','mode','interest'),('mayor','scenario','everyday'),('logistics','scenario','route'),('cycle','scenario','normal'),('story','caseId','bread-price'),('trade','course','import'),('story','caseId','empty-shelf')]
+            paper.goto(url, wait_until='domcontentloaded')
+            paper.locator('.learning-path').wait_for()
+            activate(paper.locator('[data-action=worksheet-menu]'))
+            assert paper.locator('.worksheet-card').count() == 10
+            assert paper.evaluate('k=>localStorage.getItem(k)', KEY) is None
+            check_layout(paper, (name,'worksheet-list'))
+            for i,(key,field,target) in enumerate(targets,1):
+                wid = f'S09-W{i:02d}'
+                before = paper.evaluate('k=>localStorage.getItem(k)', KEY)
+                paper.goto(url+'index.html?worksheet='+wid, wait_until='domcontentloaded')
+                card = paper.locator(f'[data-worksheet-id="{wid}"]')
+                card.wait_for()
+                assert paper.locator('.worksheet-card').count() == 1
+                assert paper.evaluate('k=>localStorage.getItem(k)', KEY) == before
+                cta = card.locator('[data-worksheet-cta]')
+                assert cta.evaluate('e=>e.getBoundingClientRect().height>=56')
+                check_layout(paper, (name,wid))
+                if i == 10:
+                    paper.once('dialog', lambda d: d.dismiss())
+                    activate(cta)
+                    assert card.count() == 1
+                    assert paper.evaluate('k=>localStorage.getItem(k)', KEY) == before
+                    paper.once('dialog', lambda d: d.accept())
+                activate(cta)
+                paper.locator('.worksheet-guide').wait_for(state='detached')
+                state = paper.evaluate('k=>JSON.parse(localStorage.getItem(k))', KEY)
+                draft = state[key]['draft'] if key else state['draft']['input']
+                assert draft[field] == target, (name,wid,target)
+                if i == 1:
+                    saved_paper = paper.evaluate('k=>localStorage.getItem(k)', KEY)
+                    paper.goto(url+'index.html?worksheet='+wid, wait_until='domcontentloaded')
+                    resume = paper.locator('[data-worksheet-cta]')
+                    assert resume.get_attribute('data-action') == 'market-resume'
+                    activate(resume)
+                    assert paper.evaluate('k=>localStorage.getItem(k)', KEY) == saved_paper
+            before = paper.evaluate('k=>localStorage.getItem(k)', KEY)
+            paper.goto(url+'index.html?worksheet=unknown', wait_until='domcontentloaded')
+            paper.locator('.worksheet-guide').wait_for()
+            assert paper.locator('.worksheet-card').count() == 10
+            assert paper.locator('.worksheet-guide [role=status]').count() == 1
+            assert paper.evaluate('k=>localStorage.getItem(k)', KEY) == before
+            print(f'PASS: {name} ten worksheet routes, resume, cancellation, invalid ID, touch targets and unchanged records on entry.')
+        finally:
+            paper_ctx.close()
         # Check a real saved draft across reload, not mocked storage.
         activate(page.locator('[data-action=grade][data-id=p1]'))
         activate(page.locator('[data-path-step="1"] [data-path-cta]'))

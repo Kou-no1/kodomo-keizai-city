@@ -68,6 +68,14 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.wait_for_function('document.querySelector(".town-art").complete && document.querySelector(".town-art").naturalWidth>0')
             assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
             assert page.evaluate('navigator.serviceWorker.controller !== null')
+            page.goto(url+'index.html?worksheet=S09-W01')
+            page.locator('[data-worksheet-id="S09-W01"]').wait_for()
+            assert page.locator('[data-worksheet-cta]').get_attribute('data-action') == 'market-resume'
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            page.locator('[data-worksheet-cta]').click()
+            page.locator('.w01-coin-support').wait_for()
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            print('PASS: offline worksheet link and resume preserve existing learning record.')
             page.goto(url+'glossary.html')
             page.locator('.word-card').first.wait_for()
             assert page.locator('.word-card').count() == 30
