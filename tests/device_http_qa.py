@@ -242,7 +242,34 @@ def check_profile(pw, url, name):
         page.locator('[data-review-action=grade][data-id=j2][aria-pressed=true]').wait_for()
         assert page.locator('.review-panel').get_attribute('data-question-id') == 'j2-1'
         assert page.locator('.review-feedback').count() == 0
+        # Dedicated money illustrations, every interactive example, related term navigation.
+        page.goto(url+'glossary.html?term=budget', wait_until='domcontentloaded')
+        page.locator('.word-figure img').wait_for()
+        total_visuals = 0
+        for term_id, count_choices in [('budget',3),('income',3),('spending',3),('change',3),('saving',4)]:
+            page.goto(url+'glossary.html?term='+term_id, wait_until='domcontentloaded')
+            page.locator('.word-figure img').wait_for()
+            page.locator('.word-figure img').evaluate("el=>el.scrollIntoView()")
+            page.wait_for_function("()=>{const i=document.querySelector('.word-figure img');return i&&i.complete&&i.naturalWidth>=506&&i.src.includes('/assets/glossary/');}")
+            assert page.locator('[data-word-action=visual]').count() == count_choices
+            assert page.locator('[data-word-action=related]').count() == 3
+            for i in range(count_choices):
+                activate(page.locator('[data-word-action=visual]').nth(i))
+                assert page.locator('.word-formula').count() == 1
+                assert page.locator('.word-metric').count() >= 1
+                check_layout(page, (name,'money-visual',term_id,i))
+                total_visuals += 1
+        assert total_visuals == 16
+        page.goto(url+'glossary.html?term=budget', wait_until='domcontentloaded')
+        page.locator('[data-word-action=related][data-id=income]').wait_for()
+        activate(page.locator('[data-word-action=related][data-id=income]'))
+        assert page.locator('#selected-word-title').inner_text() == '収入'
+        activate(page.locator('[data-word-action=visual][data-id="30"]'))
+        assert page.locator('.word-formula').inner_text() == '40 ＋ 30 ＝ 70 C'
+        page.screenshot(path=str(OUT / (name+'-money-visual.png')))
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
         assert not errors, errors
+        print(f'PASS: {name} money glossary: 5 original images, 16 interactive values, related navigation and unchanged learner storage.')
         print(f'PASS: {name} grade review: 11 courses, 44 questions, 88 wrong/correct interactions, summary, hints, explanation, glossary link, no learner storage changes.')
         print(f'PASS: {name} research lab: 6 cases, 12 questions (correct/incorrect), 23 comparisons, reset, ruby, deep link, unchanged storage.')
         print(f'PASS: {name} glossary: 30 terms, 60 answer interactions, category/kana search, ruby, demo deep link and unchanged storage.')

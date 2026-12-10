@@ -101,6 +101,17 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.goto(url)
             page.locator('.learning-path').wait_for()
             print('PASS: offline grade review and linked glossary; learning storage unchanged.')
+            page.goto(url+'glossary.html?term=budget')
+            page.locator('.word-figure img').wait_for()
+            page.wait_for_function("()=>{const i=document.querySelector('.word-figure img');return i&&i.complete&&i.naturalWidth>=506&&i.src.includes('/assets/glossary/');}")
+            page.locator('[data-word-action=visual][data-id="5"]').click()
+            assert page.locator('.word-formula').inner_text() == '20 − (6 ＋ 4 ＋ 5) ＝ 5 C'
+            page.locator('[data-word-action=related][data-id=income]').click()
+            assert page.locator('#selected-word-title').inner_text() == '収入'
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            page.goto(url)
+            page.locator('.learning-path').wait_for()
+            print('PASS: offline dedicated glossary illustration, interactive calculation, related term and unchanged storage.')
             ctx.set_offline(False)
         finally:
             ctx.close()

@@ -1,33 +1,43 @@
 import {CATEGORIES,TERMS,getTerm,getCategory,searchTerms,checkTerm} from './glossary.mjs';
+import {MONEY_ART,MONEY_OVERVIEW,relatedTerms,VISUAL_EXAMPLES,visualResult} from './glossary-visual.mjs';
 import {applyFurigana} from './reading.mjs';
 const list=document.querySelector('#word-list'),detail=document.querySelector('#word-detail'),search=document.querySelector('#word-search'),cats=document.querySelector('#word-categories'),count=document.querySelector('#word-count');
-let category='all',selected=null,answer=null,ruby=false;
+let category='all',selected=null,answer=null,ruby=false,visualChoice=null;
 function el(tag,value,cls){const e=document.createElement(tag);if(value!==undefined)e.textContent=value;if(cls)e.className=cls;return e;}
 function button(text,action,id){const b=el('button',text);b.type='button';b.dataset.wordAction=action;if(id!==undefined)b.dataset.id=id;return b;}
 function link(text,href){const a=el('a',text,'glossary-link');a.href=href;return a;}
-function image(c){const pic=el('img');pic.src='assets/'+c.art;pic.alt='';pic.width=160;pic.height=112;pic.loading='lazy';pic.addEventListener('error',()=>pic.hidden=true);return pic;}
+function image(c,t=null,hero=false){const a=t&&MONEY_ART[t.id];const pic=el('img');pic.src='assets/'+(a?.path||(c.id==='money'?MONEY_OVERVIEW:c.art));pic.alt=hero?(a?.alt||'架空の施設のイメージ'):'';pic.width=a?507:160;pic.height=a?507:112;pic.loading=hero?'eager':'lazy';if(a)pic.classList.add('word-specific-art');pic.addEventListener('error',()=>{if(!pic.dataset.fallback){pic.dataset.fallback='1';pic.src='assets/'+c.art;}else pic.hidden=true;});return pic;}
 function drawCategories(){cats.replaceChildren(...[{id:'all',name:'すべて'},...CATEGORIES].map(c=>{const b=button(c.name,'category',c.id);b.setAttribute('aria-pressed',String(category===c.id));return b;}));}
 function drawList(){const terms=searchTerms(category,search.value);count.textContent=terms.length+' / '+TERMS.length+' 語';if(!terms.length){list.replaceChildren(el('p','見つかりませんでした。違うことばで検索するか、分野を選び直してね。','glossary-empty'));return;}
- list.replaceChildren(...terms.map(t=>{const c=getCategory(t.category),b=button(undefined,'term',t.id);b.className='word-card';b.setAttribute('aria-expanded',String(selected===t.id));const copy=el('div',undefined,'word-copy');copy.append(el('small',c.name),el('strong',t.title),el('span',t.reading,'word-reading'),el('p',t.short),el('span','くわしく見る →','word-cta'));b.append(image(c),copy);return b;}));
+ list.replaceChildren(...terms.map(t=>{const c=getCategory(t.category),b=button(undefined,'term',t.id);b.className='word-card';b.setAttribute('aria-expanded',String(selected===t.id));const copy=el('div',undefined,'word-copy');copy.append(el('small',c.name),el('strong',t.title),el('span',t.reading,'word-reading'),el('p',t.short),el('span','くわしく見る →','word-cta'));b.append(image(c,t),copy);return b;}));
 }
+function visualPanel(t){const v=VISUAL_EXAMPLES[t.id];if(!v)return null;const picked=visualChoice??v.initial,r=visualResult(t.id,picked);if(!r)return null;
+ const section=el('section',undefined,'word-visual-panel');section.append(el('h3','数字でたしかめよう'),el('p',v.prompt),el('p','変えない条件：'+v.fixed,'word-fixed'));
+ const opts=el('div',undefined,'word-choices');opts.setAttribute('role','group');opts.setAttribute('aria-label',v.control);for(const o of v.values){const b=button(o.label,'visual',String(o.id));b.setAttribute('aria-pressed',String(picked===o.id));opts.append(b);}section.append(el('h4',v.control),opts);
+ const metrics=el('div',undefined,'word-metrics');for(const m of r.metrics){const box=el('div',undefined,'word-metric');box.append(el('span',m.label),el('strong',m.amount+' C'));metrics.append(box);}section.append(metrics,el('p',r.formula,'word-formula'));return section;
+}
+function relatedPanel(t){const section=el('section',undefined,'word-related');section.append(el('h3','つながることば'),el('p','関連することばも学んで、しくみをつなげよう。'));const options=el('div',undefined,'word-choices');for(const id of relatedTerms(t.id)){const term=getTerm(id);if(!term)continue;const b=button(term.title+' →','related',id);options.append(b);}section.append(options);return section;}
+function openTerm(id,clear=false){const t=getTerm(id);if(!t)return;if(clear){category=t.category;search.value='';drawCategories();}selected=id;answer=null;visualChoice=null;drawList();drawDetail();detail.querySelector('h2')?.focus({preventScroll:true});detail.scrollIntoView({block:'start'});}
 function drawDetail(){const t=getTerm(selected);if(!t){detail.hidden=true;detail.replaceChildren();return;}const c=getCategory(t.category);
- const article=el('article',undefined,'word-detail-card'),head=el('div',undefined,'word-detail-head'),heading=el('div');const h=el('h2',t.title);h.id='selected-word-title';h.tabIndex=-1;heading.append(el('small',c.name),h,el('p',t.reading,'word-reading'));head.append(image(c),heading,button('閉じる','close'));article.append(head);
+ const article=el('article',undefined,'word-detail-card'),head=el('div',undefined,'word-detail-head'),heading=el('div');const h=el('h2',t.title);h.id='selected-word-title';h.tabIndex=-1;heading.append(el('small',c.name),h,el('p',t.reading,'word-reading'));const dedicated=MONEY_ART[t.id];if(dedicated){head.classList.add('word-has-hero');head.append(heading,button('閉じる','close'));}else head.append(image(c,t),heading,button('閉じる','close'));article.append(head);
+ if(dedicated){const figure=el('figure',undefined,'word-figure');figure.append(image(c,t,true),el('figcaption',dedicated.caption+'（生成イラスト・架空の場面。コインの個数は数値例と対応していません。）'));article.append(figure);}
  article.append(el('p',t.short,'word-definition'),el('p',t.detail));
  const controls=el('div',undefined,'word-actions');const toggle=button('説明のふりがな','ruby');toggle.setAttribute('aria-pressed',String(ruby));controls.append(toggle);article.append(controls);
- const example=el('section',undefined,'word-example');example.append(el('h3','たとえば'),el('p',t.example));article.append(example);
+ const example=el('section',undefined,'word-example');example.append(el('h3','たとえば'),el('p',t.example));article.append(example);const visual=visualPanel(t);if(visual)article.append(visual);
  const quiz=el('section',undefined,'word-quiz');quiz.append(el('h3','わかったかな？'),el('p',t.question));const choices=el('div',undefined,'word-choices');t.choices.forEach((v,i)=>{const b=button(v,'answer',String(i));b.setAttribute('aria-pressed',String(answer===i));choices.append(b);});quiz.append(choices);
  if(answer!==null){const r=checkTerm(t.id,answer);const feedback=el('p',r.correct?'正解！ '+r.why:r.why,r.correct?'word-correct':'word-retry');feedback.setAttribute('role','status');quiz.append(feedback);if(!r.correct)quiz.append(button('もう一度えらぶ','retry'));}article.append(quiz);
- const next=el('section',undefined,'word-next');next.append(el('h3','体験につなげよう'),el('p','街の学習で「'+c.lesson+'」を選んでみよう。'),link('街の学習に戻る','index.html'),link('関連する比較デモ（記録なし）','teacher.html?topic='+encodeURIComponent(c.demo)),link('ニュース研究所へ','research.html?case='+({money:'wages',shop:'prices',bank:'interest',city:'tax',supply:'fuel',world:'exchange'}[c.id]||'prices')));article.append(next);
+ const next=el('section',undefined,'word-next');next.append(el('h3','体験につなげよう'),el('p','街の学習で「'+c.lesson+'」を選んでみよう。'),link('街の学習に戻る','index.html'),link('関連する比較デモ（記録なし）','teacher.html?topic='+encodeURIComponent(c.demo)),link('ニュース研究所へ','research.html?case='+({money:'wages',shop:'prices',bank:'interest',city:'tax',supply:'fuel',world:'exchange'}[c.id]||'prices')));article.append(relatedPanel(t),next);
  detail.replaceChildren(article);detail.hidden=false;
  if(ruby)applyFurigana(article,true);
 }
-function filter(){selected=null;answer=null;drawDetail();drawList();}
+function filter(){selected=null;answer=null;visualChoice=null;drawDetail();drawList();}
 search.addEventListener('input',filter);
 document.querySelector('#word-clear').addEventListener('click',()=>{search.value='';filter();search.focus();});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-word-action]');if(!b)return;const a=b.dataset.wordAction,id=b.dataset.id;
  if(a==='category'){if(id!=='all'&&!getCategory(id))return;category=id;drawCategories();filter();cats.querySelector('[data-id="'+CSS.escape(id)+'"]')?.focus();}
- else if(a==='term'){if(!getTerm(id))return;selected=id;answer=null;drawList();drawDetail();detail.querySelector('h2').focus();detail.scrollIntoView({block:'start'});}
- else if(a==='close'){const old=selected;selected=null;answer=null;drawDetail();drawList();list.querySelector('[data-id="'+CSS.escape(old)+'"]')?.focus();}
+ else if(a==='term'||a==='related'){openTerm(id,a==='related');}
+ else if(a==='visual'){const value=Number(id);if(!visualResult(selected,value))return;visualChoice=value;drawDetail();detail.querySelector('[data-word-action=visual][data-id="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});}
+ else if(a==='close'){const old=selected;selected=null;answer=null;visualChoice=null;drawDetail();drawList();list.querySelector('[data-id="'+CSS.escape(old)+'"]')?.focus();}
  else if(a==='ruby'){ruby=!ruby;drawDetail();detail.querySelector('[data-word-action=ruby]')?.focus();}
  else if(a==='answer'){if(!checkTerm(selected,Number(id)))return;answer=Number(id);drawDetail();detail.querySelector('[data-word-action=answer][data-id="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});}
  else if(a==='retry'){answer=null;drawDetail();detail.querySelector('[data-word-action=answer]')?.focus();}
