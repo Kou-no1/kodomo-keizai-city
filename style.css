@@ -70,3 +70,6 @@
 
 /* RC: optional reading supports; never alter inputs or financial calculations. */
 .reading-tools{max-width:1180px;margin:10px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.reading-tools button{min-height:44px;padding:8px 12px;font-size:.85rem}.reading-tools button[aria-pressed=true]{background:var(--dark);color:white}.reading-hint{font-size:.78rem;color:var(--muted)}ruby rt{font-size:.55em;font-weight:500;line-height:1.15}.contrast .reading-tools button[aria-pressed=true]{background:#000;color:#fff}.reading-tools button:focus-visible{outline:3px solid #b95c15;outline-offset:2px}@media print{.reading-tools{display:none!important}}
+
+/* Optional reading aids. Keep map pins compact; wrap long annotated labels on small screens. */
+main ruby[data-reading-ruby]{ruby-position:over;white-space:normal}main ruby[data-reading-ruby] rt{font-size:.52em;line-height:1.1}main .path-card p,main label{overflow-wrap:anywhere}

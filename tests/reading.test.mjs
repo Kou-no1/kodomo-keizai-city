@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {READING_WORDS,readingParts,narration,localJapaneseVoice} from '../reading.mjs';
+test('reading vocabulary includes old and expanded terms; longest match wins',()=>{assert.ok(Object.keys(READING_WORDS).length>100);assert.deepEqual(readingParts('公共サービスと税金'),[{text:'公共サービス',reading:'こうきょうサービス'},{text:'と'},{text:'税金',reading:'ぜいきん'}]);});
+test('original text and punctuation remain unchanged across segmentation',()=>{for(const s of ['予算は20C。買い物の合計は10C。','水とパン、ABC','<予算> & 金額','国際分業と国際経済',''])assert.equal(readingParts(s).map(p=>p.text).join(''),s);});
+test('non-dictionary strings are not guessed',()=>{assert.deepEqual(readingParts('ABC 123'),[{text:'ABC 123'}]);});
+test('authored narration for each learning area is available',()=>{for(const key of ['home','mission','market-cart','market-pay','shop-plan','bank-account','bank-interest','bank-loan','mayor-plan','logistics-plan','cycle','story','trade-plan'])assert.ok(narration({key}).length>10,key);});
+test('narration combines only explicit authored fields; duplicates removed',()=>{assert.equal(narration({title:'予算',lead:'予算',goal:'10Cを比べる。',note:'秘密'}),'予算。10Cを比べる。');assert.equal(narration({key:'other',note:'秘密'}),'');});
+test('only locally provided Japanese speech voices are selected',()=>{const remote={lang:'ja-JP',localService:false},other={lang:'en-US',localService:true},local={lang:'ja_JP',localService:true};assert.equal(localJapaneseVoice([remote,other,local]),local);assert.equal(localJapaneseVoice([remote,other]),null);assert.equal(localJapaneseVoice([]),null);});

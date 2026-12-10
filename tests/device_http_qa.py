@@ -95,7 +95,30 @@ def check_profile(pw, url, name):
         assert page.evaluate('k=>localStorage.getItem(k)', KEY) == saved
         activate(page.locator('[data-action=grade][data-id=p1]'))
         page.locator('[data-path-step="1"]').get_by_text('途中の記録あり', exact=True).wait_for()
+        # Reading aids must not re-render forms, change saved data, or introduce overflow.
+        toggle = page.locator('[data-action=reading-guide]')
+        activate(toggle)
+        assert toggle.get_attribute('aria-pressed') == 'true'
+        assert page.locator('main p ruby[data-reading-ruby]').count() > 0
+        check_layout(page, (name,'ruby-home'))
+        activate(page.locator('[data-path-step="1"] [data-path-cta]'))
+        assert page.locator('main p ruby[data-reading-ruby]').count() > 0
+        check_layout(page, (name,'ruby-market'))
+        page.screenshot(path=str(OUT / (name+'-reading.png')))
+        activate(page.locator('[data-action=market-pay]'))
+        activate(page.locator('[data-action=market-payment]').first)
+        answer = page.locator('#change-answer')
+        answer.fill('3')
+        before = page.evaluate('k=>localStorage.getItem(k)', KEY)
+        activate(toggle)
+        assert answer.input_value() == '3'
+        assert page.locator('ruby[data-reading-ruby]').count() == 0
+        activate(toggle)
+        assert answer.input_value() == '3'
+        assert page.evaluate('k=>localStorage.getItem(k)', KEY) == before
+        check_layout(page, (name,'ruby-pay'))
         assert not errors, errors
+        print(f'PASS: {name} reading aids: authored text rubies, toggle preserves numeric input and storage, no horizontal overflow.')
         print(f'PASS: {name} ({engine}, {device} emulation): 44/44 starts, real persisted draft after reload, CTA >=44px, no horizontal overflow or JS errors.')
     finally:
         browser.close()
