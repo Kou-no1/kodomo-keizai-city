@@ -32,5 +32,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-word-actio
  else if(a==='answer'){if(!checkTerm(selected,Number(id)))return;answer=Number(id);drawDetail();detail.querySelector('[data-word-action=answer][data-id="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});}
  else if(a==='retry'){answer=null;drawDetail();detail.querySelector('[data-word-action=answer]')?.focus();}
 });
-drawCategories();drawList();
+const requestedTerm=getTerm(new URLSearchParams(location.search).get('term'));
+if(requestedTerm){selected=requestedTerm.id;category=requestedTerm.category;}
+drawCategories();drawList();drawDetail();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});

@@ -201,7 +201,49 @@ def check_profile(pw, url, name):
         page.locator('[data-research-action=topic][data-id=exchange][aria-pressed=true]').wait_for()
         assert page.locator('.research-locked').count() == 1
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        # Grade review: 44 prompts, wrong/correct, hint/explain and temporary summary.
+        page.goto(url+'review.html?grade=p1', wait_until='domcontentloaded')
+        page.locator('[data-review-action=grade][data-id=p1][aria-pressed=true]').wait_for()
+        catalog = page.evaluate("async()=> (await import('./review-model.mjs')).REVIEW_COURSES.map(c=>({grade:c.grade,answers:c.questions.map(q=>q.correct)}))")
+        assert len(catalog) == 11
+        total = 0
+        for course in catalog:
+            grade = course['grade']
+            activate(page.locator(f'[data-review-action=grade][data-id={grade}]'))
+            for i, correct in enumerate(course['answers']):
+                assert page.locator('.review-panel').get_attribute('data-question-id') == f'{grade}-{i+1}'
+                assert page.locator('[data-review-action=answer]').count() == 3
+                assert page.locator('[data-review-action=next]').count() == 0
+                activate(page.locator(f'[data-review-action=answer][data-id="{(correct+1)%3}"]'))
+                assert page.locator('.review-hint').count() == 1
+                assert page.locator('.review-retry').count() == 1
+                activate(page.locator(f'[data-review-action=answer][data-id="{correct}"]'))
+                assert page.locator('.review-feedback').count() == 1
+                assert page.locator('.review-right').count() == 1
+                check_layout(page, (name,grade,'review',i))
+                activate(page.locator('[data-review-action=next]'))
+                total += 1
+            assert page.locator('.review-summary-card').count() == 4
+        assert total == 44
+        activate(page.locator('[data-review-action=grade][data-id=p1]'))
+        activate(page.locator('#review-ruby'))
+        activate(page.locator('[data-review-action=hint]'))
+        assert page.locator('.review-hint').count() == 1
+        activate(page.locator('[data-review-action=explain]'))
+        assert page.locator('.review-feedback').count() == 1
+        check_layout(page, (name,'review-ruby'))
+        page.screenshot(path=str(OUT / (name+'-review.png')))
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        page.locator('.review-feedback a').click()
+        page.locator('#selected-word-title').wait_for()
+        assert page.locator('.word-detail-card').count() == 1
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        page.goto(url+'review.html?grade=j2', wait_until='domcontentloaded')
+        page.locator('[data-review-action=grade][data-id=j2][aria-pressed=true]').wait_for()
+        assert page.locator('.review-panel').get_attribute('data-question-id') == 'j2-1'
+        assert page.locator('.review-feedback').count() == 0
         assert not errors, errors
+        print(f'PASS: {name} grade review: 11 courses, 44 questions, 88 wrong/correct interactions, summary, hints, explanation, glossary link, no learner storage changes.')
         print(f'PASS: {name} research lab: 6 cases, 12 questions (correct/incorrect), 23 comparisons, reset, ruby, deep link, unchanged storage.')
         print(f'PASS: {name} glossary: 30 terms, 60 answer interactions, category/kana search, ruby, demo deep link and unchanged storage.')
         print(f'PASS: {name} teacher demo: 5 topics, 16 conditions, reveal/reset, projection layout and unchanged learner storage.')

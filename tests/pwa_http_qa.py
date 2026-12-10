@@ -91,6 +91,16 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.goto(url)
             page.locator('.learning-path').wait_for()
             print('PASS: offline research lab, evidence questions, comparison; learning storage unchanged.')
+            page.goto(url+'review.html?grade=p1')
+            page.locator('[data-review-action=grade][data-id=p1][aria-pressed=true]').wait_for()
+            page.locator('[data-review-action=answer][data-id="0"]').click()
+            page.locator('.review-feedback').wait_for()
+            page.locator('.review-feedback a').click()
+            page.locator('#selected-word-title').wait_for()
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            page.goto(url)
+            page.locator('.learning-path').wait_for()
+            print('PASS: offline grade review and linked glossary; learning storage unchanged.')
             ctx.set_offline(False)
         finally:
             ctx.close()
