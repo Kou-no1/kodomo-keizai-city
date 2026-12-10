@@ -183,6 +183,18 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.locator('#map-topics').wait_for()
             assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
             print('PASS: offline economy map, prediction and glossary round trip; learning storage unchanged.')
+            page.goto(url+'mission.html?grade=p1')
+            page.locator('[data-mission-action=plan-b][data-id=both]').click()
+            page.locator('[data-mission-action=compare]').click()
+            assert page.locator('[data-metric=remaining]').get_attribute('data-b') == '-2'
+            assert page.locator('[data-plan=B]').get_attribute('data-valid') == 'false'
+            page.locator('[data-mission-action=priority][data-id=reserve]').click()
+            page.locator('.mission-reflection').wait_for()
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            page.locator('a[href="index.html?worksheet=S09-W01"]').click()
+            page.locator('[data-worksheet-id="S09-W01"]').wait_for()
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            print('PASS: offline mission compare, reflection and worksheet link; learning storage unchanged.')
             ctx.set_offline(False)
         finally:
             ctx.close()

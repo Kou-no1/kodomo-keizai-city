@@ -503,6 +503,51 @@ def check_profile(pw, url, name):
         assert page.locator('.map-result').count() == 0
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
         print(f'PASS: {name} economy map: 4 themes, 11 conditions, prediction, reset, term links and unchanged storage.')
+        # RC16: every plan condition, signed values and no save writes.
+        page.goto(url, wait_until='domcontentloaded')
+        page.locator('.learning-path').wait_for()
+        page.locator('a[href^="mission.html?grade="]').click()
+        page.locator('#mission-topics .mission-topic').first.wait_for()
+        assert page.locator('.mission-topic').count() == 4
+        combinations = 0
+        for case, environments, plans in [('family',['first'],['needed','sticker','cookie','both']),('store',['stationery'],[f'{q}-{p}' for q in [4,7,10] for p in [5,6,8]]),('city',['5','10','15'],['wide','school','roads']),('cycle',['normal','harvest','transport'],['normal','stock','price'])]:
+            activate(page.locator(f'[data-mission-action=topic][data-id="{case}"]'))
+            for env in environments:
+                activate(page.locator(f'[data-mission-action=env][data-id="{env}"]'))
+                for plan in plans:
+                    activate(page.locator(f'[data-mission-action=plan-b][data-id="{plan}"]'))
+                    assert page.locator('.mission-result').count() == 0
+                    activate(page.locator('[data-mission-action=compare]'))
+                    page.locator('.mission-comparison').wait_for()
+                    assert page.locator('.mission-comparison tr[data-metric]').evaluate_all('(els)=>els.every(e=>Number(e.dataset.b)-Number(e.dataset.a)===Number(e.dataset.delta))')
+                    assert page.locator('[data-mission-action=plan-a],[data-mission-action=plan-b]').evaluate_all('(els)=>els.every(e=>e.getBoundingClientRect().height>=56)')
+                    check_layout(page, (name,'mission',case,env,plan))
+                    combinations += 1
+        assert combinations == 31
+        page.goto(url+'mission.html?grade=p1', wait_until='domcontentloaded')
+        assert page.locator('[data-mission-action=topic][data-id=family]').get_attribute('aria-pressed') == 'true'
+        activate(page.locator('[data-mission-action=plan-b][data-id=both]'))
+        activate(page.locator('[data-mission-action=compare]'))
+        assert page.locator('[data-plan=B]').get_attribute('data-valid') == 'false'
+        assert page.locator('[data-metric=remaining]').get_attribute('data-b') == '-2'
+        activate(page.locator('[data-mission-action=priority][data-id=reserve]'))
+        page.locator('.mission-reflection').wait_for()
+        activate(page.locator('[data-mission-action=ruby]'))
+        assert page.locator('.mission-reflection').count() == 1
+        activate(page.locator('[data-mission-action=ruby]'))
+        page.screenshot(path=str(OUT / (name+'-mission-family.png')))
+        activate(page.locator('[data-mission-action=reset]'))
+        assert page.locator('.mission-result').count() == 0
+        page.goto(url+'mission.html?grade=high', wait_until='domcontentloaded')
+        assert page.locator('[data-mission-action=topic][data-id=cycle]').get_attribute('aria-pressed') == 'true'
+        activate(page.locator('[data-mission-action=compare]'))
+        assert page.locator('[data-metric=cash]').get_attribute('data-a') == '300'
+        assert page.locator('[data-metric=cash]').get_attribute('data-b') == '300'
+        page.screenshot(path=str(OUT / (name+'-mission-cycle.png')))
+        page.locator('a[href="index.html?worksheet=S09-W07"]').click()
+        page.locator('[data-worksheet-id="S09-W07"]').wait_for()
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        print(f'PASS: {name} mission: 4 roles, 31 conditions, compare/reset, reflection, links and unchanged storage.')
         assert not errors, errors
         print(f'PASS: {name} city glossary: 5 illustrations, 18 interactive values, service and carryover tables and unchanged storage.')
         print(f'PASS: {name} bank glossary: 5 illustrations, 20 interactive values, interest schedules, loan breakdown and unchanged storage.')
