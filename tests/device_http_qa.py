@@ -169,7 +169,40 @@ def check_profile(pw, url, name):
         page.locator('[data-demo-action=topic][data-id=trade][aria-pressed=true]').wait_for()
         assert page.locator('.demo-results').count() == 0
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        # Research lab: all cases, incorrect/correct answers, 23 comparisons and unchanged storage.
+        page.goto(url+'research.html', wait_until='domcontentloaded')
+        page.locator('[data-research-action=topic]').first.wait_for()
+        assert page.locator('[data-research-action=topic]').count() == 6
+        for case_id, correct, count_conditions in [('prices',[0,1],4),('exchange',[1,1],4),('fuel',[2,0],4),('interest',[0,1],4),('wages',[1,1],4),('tax',[2,1],3)]:
+            activate(page.locator(f'[data-research-action=topic][data-id={case_id}]'))
+            assert page.locator('.research-table tbody tr').count() == 3
+            assert page.locator('.research-locked').count() == 1
+            for i, answer_id in enumerate(correct):
+                wrong_id = (answer_id + 1) % 2
+                activate(page.locator(f'[data-research-action=answer][data-id="{i}-{wrong_id}"]'))
+                assert page.locator('.research-retry').count() == 1
+                activate(page.locator(f'[data-research-action=answer][data-id="{i}-{answer_id}"]'))
+                assert page.locator('.research-correct').count() == i + 1
+            assert page.locator('.research-locked').count() == 0
+            assert page.locator('[data-research-action=condition]').count() == count_conditions
+            for i in range(count_conditions):
+                activate(page.locator('[data-research-action=condition]').nth(i))
+                assert page.locator('.research-results').count() == 0
+                activate(page.locator('[data-research-action=reveal]'))
+                assert page.locator('.research-result').count() == 2
+                check_layout(page, (name,'research',case_id,i))
+        activate(page.locator('[data-research-action=ruby]'))
+        check_layout(page, (name,'research-ruby'))
+        page.screenshot(path=str(OUT / (name+'-research.png')))
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        activate(page.locator('[data-research-action=reset]'))
+        assert page.locator('.research-locked').count() == 1
+        page.goto(url+'research.html?case=exchange', wait_until='domcontentloaded')
+        page.locator('[data-research-action=topic][data-id=exchange][aria-pressed=true]').wait_for()
+        assert page.locator('.research-locked').count() == 1
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
         assert not errors, errors
+        print(f'PASS: {name} research lab: 6 cases, 12 questions (correct/incorrect), 23 comparisons, reset, ruby, deep link, unchanged storage.')
         print(f'PASS: {name} glossary: 30 terms, 60 answer interactions, category/kana search, ruby, demo deep link and unchanged storage.')
         print(f'PASS: {name} teacher demo: 5 topics, 16 conditions, reveal/reset, projection layout and unchanged learner storage.')
         print(f'PASS: {name} reading aids: authored text rubies, toggle preserves numeric input and storage, no horizontal overflow.')

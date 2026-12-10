@@ -17,7 +17,7 @@ function drawDetail(){const t=getTerm(selected);if(!t){detail.hidden=true;detail
  const example=el('section',undefined,'word-example');example.append(el('h3','たとえば'),el('p',t.example));article.append(example);
  const quiz=el('section',undefined,'word-quiz');quiz.append(el('h3','わかったかな？'),el('p',t.question));const choices=el('div',undefined,'word-choices');t.choices.forEach((v,i)=>{const b=button(v,'answer',String(i));b.setAttribute('aria-pressed',String(answer===i));choices.append(b);});quiz.append(choices);
  if(answer!==null){const r=checkTerm(t.id,answer);const feedback=el('p',r.correct?'正解！ '+r.why:r.why,r.correct?'word-correct':'word-retry');feedback.setAttribute('role','status');quiz.append(feedback);if(!r.correct)quiz.append(button('もう一度えらぶ','retry'));}article.append(quiz);
- const next=el('section',undefined,'word-next');next.append(el('h3','体験につなげよう'),el('p','街の学習で「'+c.lesson+'」を選んでみよう。'),link('街の学習に戻る','index.html'),link('関連する比較デモ（記録なし）','teacher.html?topic='+encodeURIComponent(c.demo)));article.append(next);
+ const next=el('section',undefined,'word-next');next.append(el('h3','体験につなげよう'),el('p','街の学習で「'+c.lesson+'」を選んでみよう。'),link('街の学習に戻る','index.html'),link('関連する比較デモ（記録なし）','teacher.html?topic='+encodeURIComponent(c.demo)),link('ニュース研究所へ','research.html?case='+({money:'wages',shop:'prices',bank:'interest',city:'tax',supply:'fuel',world:'exchange'}[c.id]||'prices')));article.append(next);
  detail.replaceChildren(article);detail.hidden=false;
  if(ruby)applyFurigana(article,true);
 }
