@@ -1,6 +1,7 @@
-// RC9 term-specific illustrations and exact fictional examples. No persistence.
+// RC10 term-specific illustrations and exact fictional examples. No persistence.
 import {shopReplay} from './shop.mjs';
 import {bankInterest,bankLoan} from './bank.mjs';
+import {mayorReplay,MAYOR_SERVICES} from './mayor.mjs';
 export const MONEY_ART=Object.freeze(Object.fromEntries(Object.entries({
  "budget": [
   "予算",
@@ -85,8 +86,36 @@ export const BANK_ART=Object.freeze(Object.fromEntries(Object.entries({
  ]
 }).map(([id,[label,alt,caption]])=>[id,Object.freeze({path:'glossary/'+id+'.webp',label,alt,caption})])));
 export const BANK_OVERVIEW='glossary/bank-overview.webp';
-export const TERM_ART=Object.freeze({...MONEY_ART,...SHOP_ART,...BANK_ART});
-export const CATEGORY_ART=Object.freeze({money:MONEY_OVERVIEW,shop:SHOP_OVERVIEW,bank:BANK_OVERVIEW});
+export const CITY_ART=Object.freeze(Object.fromEntries(Object.entries({
+ "tax": [
+  "税金",
+  "市民が市役所の窓口で架空のコインを納める。",
+  "税は国や地方公共団体の活動を支える財源の一つ。"
+ ],
+ "public": [
+  "公共サービス",
+  "学校、図書館、道路工事、車いす利用者のいる街の風景。",
+  "暮らしを支える公共サービスには、さまざまな仕事と費用がある。"
+ ],
+ "revenue": [
+  "税収",
+  "市役所の職員が会計帳簿とコインを確認する。",
+  "税収は税による収入。ほかの収入や年初の資金とは区別しよう。"
+ ],
+ "allocation": [
+  "予算配分",
+  "住民や職員が街の模型を囲み、学校や道路などの予算を話し合う。",
+  "限られた予算で、異なる立場の要望と必要性を考えよう。"
+ ],
+ "carry": [
+  "繰越",
+  "職員が翌年のカレンダーと残ったコインを確認する。",
+  "この模型では残額を翌年へ持ち越し、次の予算を考える。"
+ ]
+}).map(([id,[label,alt,caption]])=>[id,Object.freeze({path:'glossary/'+id+'.webp',label,alt,caption})])));
+export const CITY_OVERVIEW='glossary/city-overview.webp';
+export const TERM_ART=Object.freeze({...MONEY_ART,...SHOP_ART,...BANK_ART,...CITY_ART});
+export const CATEGORY_ART=Object.freeze({money:MONEY_OVERVIEW,shop:SHOP_OVERVIEW,bank:BANK_OVERVIEW,city:CITY_OVERVIEW});
 export const RELATED=Object.freeze(Object.fromEntries(Object.entries({
  "budget": [
   "income",
@@ -269,7 +298,30 @@ const bankExamples={
  repayment:{prompt:'100Cを4年で元金均等返済する架空の条件。年率を変えて、元金と利息、支払う総額を比べよう。',control:'架空の年率',values:rates,initial:5,fixed:'借入元金100C・4回の年末返済・元金均等・毎年0.01C未満切捨て・手数料なし',labels:['元金返済の合計','利息の合計','支払総額','初回返済後の元金'],calc:v=>{const r=bankLoan(100,v,4);return [100,r.totalInterest/100,r.totalPaid/100,r.rows[0].remaining/100];},formula:v=>{const r=bankLoan(100,v,4);return '100 ＋ '+cfmt(r.totalInterest)+' ＝ '+cfmt(r.totalPaid)+' C（総支払額）';},table:loanTable}
 };
 
+// Municipal budget examples reuse the existing first-year model.
+// Base 200C, opening cash 20C, external support 20C, basic cost 24C.
+const civicRates=[5,10,15].map(v=>({id:v,label:v+'%'}));
+const cityKeys=MAYOR_SERVICES.map(s=>s.id);
+const cityPlan=(rate,values)=>({rate,allocations:Object.fromEntries(cityKeys.map((id,i)=>[id,values[i]]))});
+const noAllocation=[0,0,0,0,0];
+const cityRow=(rate,values=noAllocation)=>mayorReplay('everyday',[cityPlan(rate,values)]).rows[0];
+const focusPlans=[[8,0,0,0,0],[0,8,0,0,0],[0,0,8,0,0],[0,0,0,8,0]];
+const budgetPlans=[[4,4,4,4,4],[8,8,4,0,4],[4,0,8,8,4],[8,8,8,8,4]];
+const carryPlans={0:[0,0,0,0,0],12:[4,4,4,0,0],24:[4,4,8,4,4],36:[8,8,8,8,4]};
+const gapTotal=r=>Object.values(r.gap).reduce((a,b)=>a+b,0);
+const serviceTable=r=>({caption:'追加要望と予算配分（C）・基礎費は別',columns:['サービス','追加要望','配分','未充足額'],rows:MAYOR_SERVICES.map(s=>[s.name,String(r.requests[s.id]),String(r.allocations[s.id]),String(r.gap[s.id])])});
+const nextYear=v=>mayorReplay('everyday',[cityPlan(10,carryPlans[v]),cityPlan(10,noAllocation)]).rows;
+const carryTable=v=>({caption:'年ごとの追加予算（C）・2年目の配分は未設定（0Cで試算）',columns:['年','年初資金','税収','支援','基礎費','追加予算'],rows:nextYear(v).map(r=>[r.year+'年目',String(r.opening),String(r.tax),String(r.grant),String(r.basic),String(r.available)])});
+const cityExamples={
+ tax:{prompt:'架空の課税対象200Cに対して税率を変えよう。納める税額と納税する側に残る額はどう変わる？',control:'模型の税率',values:civicRates,initial:10,fixed:'1年目・課税対象200C・税の種類は単純化した模型',labels:['課税対象の額','税額','納税側に残る額'],calc:v=>{const r=cityRow(v);return [r.base,r.tax,r.taxpayerRemaining];},formula:v=>'200 × '+v+'% ＝ '+cityRow(v).tax+' C（税額）'},
+ public:{prompt:'学校、医療、道路、水の設備のうち一つに追加で8Cを配分する。基礎サービス費はどの案でも確保しているよ。誰のどんな要望に応えるか、考えよう。',control:'追加で8Cを配分する先',values:MAYOR_SERVICES.slice(0,4).map((s,i)=>({id:i,label:s.name})),initial:0,fixed:'1年目・模型税率10%・基礎費24C・追加予算36C・ほかの追加配分0C',labels:['基礎サービス費','追加配分','追加要望の未充足額','翌年への残額'],calc:v=>{const r=cityRow(10,focusPlans[v]);return [r.basic,r.extra,gapTotal(r),r.closing];},formula:v=>{const r=cityRow(10,focusPlans[v]);return r.available+' − '+r.extra+' ＝ '+r.closing+' C（翌年への残額）';},table:v=>serviceTable(cityRow(10,focusPlans[v]))},
+ revenue:{prompt:'税収は行政の収入の一部。税率を変えて、税収と外部支援、収入の合計を比べよう。',control:'模型の税率',values:civicRates,initial:10,fixed:'1年目・課税対象200C・外部支援20C・年初資金は収入に含めない',labels:['税収','外部からの支援','この年の収入合計'],calc:v=>{const r=cityRow(v);return [r.tax,r.grant,r.revenue];},formula:v=>{const r=cityRow(v);return r.tax+' ＋ '+r.grant+' ＝ '+r.revenue+' C（この年の収入）';}},
+ allocation:{prompt:'同じ追加予算36Cを、どのサービスにどう配分する？ それぞれの案で満たせない要望と翌年の備えを比較しよう。',control:'追加予算の配分案',values:[{id:0,label:'幅広く配分'},{id:1,label:'学校・医療を厚く'},{id:2,label:'道路・水を厚く'},{id:3,label:'追加要望の全額'}],initial:0,fixed:'1年目・模型税率10%・基礎費24Cを確保・追加予算36C',labels:['追加予算','追加配分合計','追加要望の未充足額','翌年への残額'],calc:v=>{const r=cityRow(10,budgetPlans[v]);return [r.available,r.extra,gapTotal(r),r.closing];},formula:v=>{const r=cityRow(10,budgetPlans[v]);return r.available+' − '+r.extra+' ＝ '+r.closing+' C（翌年への残額）';},table:v=>serviceTable(cityRow(10,budgetPlans[v]))},
+ carry:{prompt:'1年目に使う追加予算を変えたら、翌年の年初資金と追加予算はどう変わる？ 今必要な仕事とのバランスも考えよう。',control:'1年目の追加配分の合計',values:[0,12,24,36].map(v=>({id:v,label:v+' C'})),initial:24,fixed:'1年目の追加予算36C・2年間とも模型税率10%・2年目の税収22C、支援20C、基礎費24C',labels:['1年目の追加配分','2年目の年初資金','2年目の追加予算'],calc:v=>{const [a,b]=nextYear(v);return [a.extra,b.opening,b.available];},formula:v=>{const [a,b]=nextYear(v);return a.available+' − '+a.extra+' ＝ '+b.opening+' C（翌年への残額）';},table:carryTable}
+};
+
 const examples={
+ ...cityExamples,
  ...shopExamples,
  ...bankExamples,
  budget:{prompt:'パン6Cと水4Cを買う。予算20Cで、追加の品を選んでみよう。',control:'追加する品',values:[{id:0,label:'追加しない'},{id:5,label:'5Cのシール'},{id:7,label:'7Cのお菓子'}],initial:0,fixed:'予算20C・パン6C・水4C',labels:['買い物の合計','残るお金'],calc:v=>[10+v,20-10-v],formula:v=>'20 − (6 ＋ 4 ＋ '+v+') ＝ '+(10-v)+' C'},

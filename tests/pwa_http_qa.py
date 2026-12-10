@@ -132,6 +132,16 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.goto(url)
             page.locator('.learning-path').wait_for()
             print('PASS: offline bank glossary and interest schedule; learning storage unchanged.')
+            page.goto(url+'glossary.html?term=carry')
+            page.locator('.word-figure img').wait_for()
+            page.wait_for_function("()=>{const i=document.querySelector('.word-figure img');return i&&i.complete&&i.naturalWidth>=503;}")
+            page.locator('[data-word-action=visual][data-id="24"]').click()
+            assert page.locator('.word-formula').inner_text() == '36 − 24 ＝ 12 C（翌年への残額）'
+            assert page.locator('.word-year-table tbody tr').nth(1).locator('td').last.inner_text() == '30'
+            assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
+            page.goto(url)
+            page.locator('.learning-path').wait_for()
+            print('PASS: offline municipal glossary and two-year budget comparison; learning storage unchanged.')
             ctx.set_offline(False)
         finally:
             ctx.close()

@@ -314,7 +314,32 @@ def check_profile(pw, url, name):
         assert page.locator('.word-formula').inner_text() == '100 ＋ 12.5 ＝ 112.5 C（総支払額）'
         assert page.locator('.word-year-table tbody tr').count() == 4
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        # Municipal glossary: 18 options, dedicated images, budget/service tables.
+        city_visuals = 0
+        for term_id, count_choices in [('tax',3),('public',4),('revenue',3),('allocation',4),('carry',4)]:
+            page.goto(url+'glossary.html?term='+term_id, wait_until='domcontentloaded')
+            page.locator('.word-figure img').wait_for()
+            page.wait_for_function("()=>{const i=document.querySelector('.word-figure img');return i&&i.complete&&i.naturalWidth>=503&&i.src.includes('/assets/glossary/');}")
+            assert page.locator('[data-word-action=visual]').count() == count_choices
+            for i in range(count_choices):
+                activate(page.locator('[data-word-action=visual]').nth(i))
+                assert page.locator('.word-formula').count() == 1
+                assert page.locator('.word-metric').count() >= 3
+                if term_id in ['public','allocation']:
+                    assert page.locator('.word-year-table tbody tr').count() == 5
+                if term_id == 'carry':
+                    assert page.locator('.word-year-table tbody tr').count() == 2
+                check_layout(page, (name,'city-visual',term_id,i))
+                city_visuals += 1
+        assert city_visuals == 18
+        page.goto(url+'glossary.html?term=carry', wait_until='domcontentloaded')
+        activate(page.locator('[data-word-action=visual][data-id="24"]'))
+        assert page.locator('.word-formula').inner_text() == '36 − 24 ＝ 12 C（翌年への残額）'
+        assert page.locator('.word-year-table tbody tr').nth(1).locator('td').last.inner_text() == '30'
+        page.screenshot(path=str(OUT / (name+'-city-visual.png')))
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
         assert not errors, errors
+        print(f'PASS: {name} city glossary: 5 illustrations, 18 interactive values, service and carryover tables and unchanged storage.')
         print(f'PASS: {name} bank glossary: 5 illustrations, 20 interactive values, interest schedules, loan breakdown and unchanged storage.')
         print(f'PASS: {name} shop glossary: 5 illustrations, 20 interactive values, units, negative profit and unchanged storage.')
         print(f'PASS: {name} money glossary: 5 original images, 16 interactive values, related navigation and unchanged learner storage.')
