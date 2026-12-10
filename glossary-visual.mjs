@@ -1,9 +1,10 @@
-// RC14 term-specific illustrations and exact fictional examples. No persistence.
+// RC19 term-specific illustrations and exact fictional examples. No persistence.
 import {shopReplay} from './shop.mjs';
 import {bankInterest,bankLoan} from './bank.mjs';
 import {mayorReplay,MAYOR_SERVICES} from './mayor.mjs';
 import {supplyExamples} from './glossary-supply.mjs';
 import {worldExamples} from './glossary-world.mjs';
+import {ADDITIONAL_ART} from './glossary-extra-art.mjs';
 export const MONEY_ART=Object.freeze(Object.fromEntries(Object.entries({
  "budget": [
   "予算",
@@ -116,8 +117,8 @@ export const CITY_ART=Object.freeze(Object.fromEntries(Object.entries({
  ]
 }).map(([id,[label,alt,caption]])=>[id,Object.freeze({path:'glossary/'+id+'.webp',label,alt,caption})])));
 export const CITY_OVERVIEW='glossary/city-overview.webp';
-export const TERM_ART=Object.freeze({...MONEY_ART,...SHOP_ART,...BANK_ART,...CITY_ART});
-export const CATEGORY_ART=Object.freeze({money:MONEY_OVERVIEW,shop:SHOP_OVERVIEW,bank:BANK_OVERVIEW,city:CITY_OVERVIEW});
+export const TERM_ART=Object.freeze({...MONEY_ART,...SHOP_ART,...BANK_ART,...CITY_ART,...ADDITIONAL_ART.terms});
+export const CATEGORY_ART=Object.freeze({money:MONEY_OVERVIEW,shop:SHOP_OVERVIEW,bank:BANK_OVERVIEW,city:CITY_OVERVIEW,...ADDITIONAL_ART.categories});
 export const RELATED=Object.freeze(Object.fromEntries(Object.entries({
  "budget": [
   "income",

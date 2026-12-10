@@ -608,6 +608,27 @@ def check_profile(pw, url, name):
         page.screenshot(path=str(OUT / (name+'-glossary-trade-compare.png')))
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
         print(f'PASS: {name} comparison: all 30 words, 114 conditions, ten scene panels, signed scales and unchanged storage.')
+        # RC19: each category has an illustration header; only reviewed groups get dedicated assets.
+        page.goto(url+'glossary.html', wait_until='domcontentloaded')
+        assert not page.locator('#word-category-overview').is_visible()
+        for category in ['money','shop','bank','city','supply','world']:
+            activate(page.locator(f'[data-word-action=category][data-id="{category}"]'))
+            overview = page.locator('#word-category-overview')
+            assert overview.is_visible()
+            assert overview.get_attribute('data-category') == category
+            overview.scroll_into_view_if_needed()
+            page.wait_for_function("()=>{const i=document.querySelector('#word-category-overview img');return i&&i.complete&&i.naturalWidth>0}")
+            check_layout(page,(name,'category-overview',category))
+        activate(page.locator('[data-word-action=category][data-id=all]'))
+        assert not page.locator('#word-category-overview').is_visible()
+        extra = page.evaluate("async()=>Object.keys((await import('./glossary-extra-art.mjs')).ADDITIONAL_ART.terms)")
+        for term in extra:
+            page.goto(url+'glossary.html?term='+term,wait_until='domcontentloaded')
+            page.locator('.word-figure img').wait_for()
+            page.wait_for_function("()=>{const i=document.querySelector('.word-figure img');return i&&i.complete&&i.naturalWidth>=480&&i.src.includes('/assets/glossary/')}")
+            check_layout(page,(name,'registered-art',term))
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
+        print(f'PASS: {name} category overview, {len(extra)} additionally registered term images, unchanged storage.')
         assert not errors, errors
         print(f'PASS: {name} city glossary: 5 illustrations, 18 interactive values, service and carryover tables and unchanged storage.')
         print(f'PASS: {name} bank glossary: 5 illustrations, 20 interactive values, interest schedules, loan breakdown and unchanged storage.')
