@@ -28,6 +28,7 @@ def run(profile):
     output = ROOT / "qa-device" / profile
     output.mkdir(parents=True, exist_ok=True)
     completed, errors = [], []
+    server_stopped = False
     with sync_playwright() as pw:
         browser = getattr(pw, engine).launch(headless=True)
         context = browser.new_context(**options, reduced_motion="reduce", locale="ja-JP")
@@ -76,6 +77,7 @@ def run(profile):
             equal(state()["shopping"]["draft"]["cart"], {"water": 1}, "basket removal")
             click_action("market-adjust", '[data-id="bread"][data-by="1"]')
             screen("02-shopping")
+            assert loc(".market-play-board").count() == 1
             click_action("market-pay")
             click_action("market-payment", '[data-id="20"]')
             loc("#change-answer").fill("10")
@@ -85,6 +87,7 @@ def run(profile):
             check_screen("market-result", ".result-purchases")
             equal(len(state()["shopping"]["history"]), 1, "shopping saved")
             screen("03-receipt")
+            assert not loc(".facility-help-fold").is_visible() or not loc(".facility-help-fold").evaluate("(el) => el.open")
             enter("shop-menu", "shop-start", "stationery", ".shop-shelf-grid")
             press(".shop-supply-item")
             equal(state()["store"]["draft"]["plan"]["qty"], 1, "stock add")
@@ -156,16 +159,34 @@ def run(profile):
                 page.goto(url + filename, wait_until="domcontentloaded")
                 loc(selector).wait_for(state="visible")
                 screen("route-" + filename.split(".")[0])
-            # The browser's actual service worker controls the reopened site.
+            # Confirm the controller and actual cached entry points, not merely cache names.
             page.goto(url, wait_until="domcontentloaded")
             page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=90000)
+            cache_info = page.evaluate("""async () => {
+                const channel = new MessageChannel();
+                const identity = await new Promise((resolve, reject) => {
+                    const timeout = setTimeout(() => reject(new Error('SW identity timeout')), 5000);
+                    channel.port1.onmessage = event => { clearTimeout(timeout); resolve(event.data); };
+                    navigator.serviceWorker.controller.postMessage('S09_CACHE_ID', [channel.port2]);
+                });
+                const cache = await caches.open(identity.cache);
+                const entrypoints = ['index.html','app.mjs','core.mjs','style.css','glossary.html','review.html','research.html','mission.html','economy-map.html'];
+                const present = await Promise.all(entrypoints.map(async path => {
+                    const response = await cache.match(new URL(path, identity.scope).href);
+                    return !!response && response.ok && (await response.clone().arrayBuffer()).byteLength > 0;
+                }));
+                return { cache: identity.cache, present };
+            }""")
+            assert all(cache_info["present"]) and "rc.50" in cache_info["cache"], cache_info
             saved = state()
-            context.set_offline(True)
-            page.reload(wait_until="domcontentloaded")
-            check_screen("home", "#town-heading")
-            equal(state(), saved, "offline data unchanged")
-            screen("12-offline")
-            context.set_offline(False)
+            online_page = page
+            if engine == "chromium":
+                context.set_offline(True)
+                page.reload(wait_until="domcontentloaded")
+                check_screen("home", "#town-heading")
+                equal(state(), saved, "offline data unchanged")
+                screen("12-offline-emulation")
+                context.set_offline(False)
             # A new browser context ensures no learner state is modified by touch-only test.
             if engine == "chromium" and options.get("has_touch"):
                 touch = browser.new_context(**options, reduced_motion="reduce", locale="ja-JP", service_workers="block")
@@ -199,7 +220,31 @@ def run(profile):
                 equal(state()["shopping"]["draft"]["cart"], {"bread": 1}, "touch drag exactly once")
                 screen("13-touch-drag")
                 touch.close()
-            print(json.dumps({"profile": profile, "passed": completed}, ensure_ascii=False))
+            # WebKit's set_offline + reload failed internally in RC49. Use a real closed
+            # origin for ALL engines instead of hiding the failure or allowing network.
+            page = online_page
+            server.shutdown()
+            server.server_close()
+            server_stopped = True
+            import socket
+            with socket.socket() as probe:
+                probe.settimeout(1)
+                assert probe.connect_ex(("127.0.0.1", server.server_port)) != 0, "origin still reachable"
+            offline_page = context.new_page()
+            page = offline_page
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(url + "index.html?offline=1", wait_until="domcontentloaded")
+            check_screen("home", "#town-heading")
+            equal(state(), saved, "real disconnected origin reopen")
+            screen("14-origin-disconnected")
+            page.reload(wait_until="domcontentloaded")
+            check_screen("home", "#town-heading")
+            equal(state(), saved, "real disconnected origin reload")
+            screen("15-origin-disconnected-reload")
+            page.goto(url + "glossary.html", wait_until="domcontentloaded")
+            loc(".word-card").wait_for(state="visible")
+            screen("16-offline-glossary")
+            print(json.dumps({"profile": profile, "passed": completed, "cache_identity": cache_info["cache"]}, ensure_ascii=False))
         except Exception:
             try: page.screenshot(path=str(output / "failure.png"), full_page=True)
             except Exception: pass
@@ -207,8 +252,9 @@ def run(profile):
             raise
         finally:
             browser.close()
-            server.shutdown()
-            server.server_close()
+            if not server_stopped:
+                server.shutdown()
+                server.server_close()
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

@@ -65,12 +65,12 @@ export function facilityMarkup(context){
  ${menu||result?'<button type="button" class="facility-map-return" data-action="town-return">街マップへ戻る <span aria-hidden="true">→</span></button>':''}
  </div></aside>`;
 }
-export function attachFacilityScene(root,view,state){
+export function attachFacilityScene(root,view,state,{defer=false}={}){
  const c=facilityContext(view,state);
  if(!c)return false;
  const anchor=root.querySelector('.mission-header')??(view==='town-home'?root.querySelector('section.panel > p'):null);
  if(!anchor)return false;
- anchor.insertAdjacentHTML('afterend',facilityMarkup(c));
+ if(defer){root.insertAdjacentHTML('beforeend',`<details class="facility-help-fold visual-help"><summary>施設のイラスト・体験のヒント</summary>${facilityMarkup(c)}</details>`);}else anchor.insertAdjacentHTML('afterend',facilityMarkup(c));
  const img=root.querySelector('[data-interior-image]');
  if(!img)return true;
  const fallback=()=>{img.closest('.facility-scene')?.classList.add('image-unavailable');};
