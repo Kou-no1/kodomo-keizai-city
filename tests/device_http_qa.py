@@ -659,6 +659,35 @@ def check_profile(pw, url, name):
         assert page.locator('#selected-word-title').inner_text()=='為替'
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())')==original
         print(f'PASS: {name} teacher differences, ruby, contrast, reveal and related learning link; no save writes.')
+        # RC26: actual parent/teacher entry, 9 activity plans, exact minutes, images and no record changes.
+        page.goto(url,wait_until='domcontentloaded')
+        activate(page.locator('header [data-action=adult]'))
+        page.locator('a[href="guide.html?audience=family"]').click()
+        page.locator('[data-guide-plan]').first.wait_for()
+        assert page.locator('[data-guide-plan]').count()==4
+        for audience,ids in [('family',['home-first','home-shop','home-rice','home-world']),('teacher',['class-buying','class-logistics','class-civic','class-interest','class-trade'])]:
+            page.locator(f'#guide-audiences a[href="guide.html?audience={audience}"]').click()
+            page.locator('[data-guide-plan]').first.wait_for()
+            assert page.locator('[data-guide-plan]').count()==len(ids)
+            for plan in ids:
+                page.locator(f'[data-guide-plan="{plan}"] a').click()
+                detail=page.locator(f'#guide-detail[data-plan="{plan}"]')
+                detail.wait_for()
+                assert sum(map(int,detail.locator('[data-minutes]').evaluate_all('(els)=>els.map(e=>e.dataset.minutes)'))) in ([10,15] if audience=='family' else [45])
+                assert detail.locator('.guide-links a').count()==3
+                assert detail.locator('.guide-links a').evaluate_all('(els)=>els.every(e=>e.getBoundingClientRect().height>=48)')
+                check_layout(page,(name,'adult-guide',plan))
+                assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())')==original
+        page.screenshot(path=str(OUT/(name+'-adult-guide.png')))
+        page.locator('#guide-detail a[href="teacher.html?topic=trade"]').click()
+        page.locator('[data-demo-action=topic][data-id=trade][aria-pressed=true]').wait_for()
+        page.locator('a[href="guide.html?audience=teacher"]').click()
+        page.locator('[data-guide-plan=class-buying]').wait_for()
+        page.goto(url+'guide.html?audience=teacher&plan=unknown',wait_until='domcontentloaded')
+        page.locator('#guide-plans [role=status]').wait_for()
+        assert not page.locator('#guide-detail').is_visible()
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())')==original
+        print(f'PASS: {name} nine home/classroom guides, activity durations, links, layout and unchanged storage.')
         assert not errors, errors
         print(f'PASS: {name} city glossary: 5 illustrations, 18 interactive values, service and carryover tables and unchanged storage.')
         print(f'PASS: {name} bank glossary: 5 illustrations, 20 interactive values, interest schedules, loan breakdown and unchanged storage.')

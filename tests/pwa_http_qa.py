@@ -271,6 +271,15 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.locator('#selected-word-title').wait_for()
             assert page.evaluate('k=>localStorage.getItem(k)',KEY)==newer
             print('PASS: offline teacher comparison, reading options and glossary navigation; storage unchanged.')
+            page.goto(url+'guide.html?audience=teacher&plan=class-logistics')
+            page.locator('#guide-detail[data-plan=class-logistics]').wait_for()
+            assert sum(map(int,page.locator('#guide-detail [data-minutes]').evaluate_all('(els)=>els.map(e=>e.dataset.minutes)')))==45
+            page.locator('#guide-detail a[href="teacher.html?topic=logistics"]').click()
+            page.locator('[data-demo-action=topic][data-id=logistics][aria-pressed=true]').wait_for()
+            page.locator('a[href="guide.html?audience=teacher"]').click()
+            page.locator('[data-guide-plan=class-civic]').wait_for()
+            assert page.evaluate('k=>localStorage.getItem(k)',KEY)==newer
+            print('PASS: offline adult guide and classroom links; storage unchanged.')
             # RC23: use the actual running module version and exact SW scope, never a hardcoded RC suffix.
             # Verify all thirty dedicated terms and all six overviews, including all new art.
             registered_art = verify_offline_art(page)
