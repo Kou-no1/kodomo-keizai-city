@@ -8,3 +8,8 @@ Thumbs.db
 !/docs/qa/rc1/
 !/docs/qa/rc1/.gitkeep
 /assets/originals/
+
+/qa-release/
+/qa-device/
+/qa-video/
+/qa-playable/

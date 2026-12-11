@@ -10,9 +10,11 @@ permissions:
 jobs:
   runtime-qa:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -33,6 +35,22 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Real HTTP, storage and offline restart
         run: python tests/pwa_http_qa.py
+      - name: Build exact runtime-only candidate and prior-version package
+        run: |
+          mkdir -p "$RUNNER_TEMP/s09-rc29-source"
+          git archive 0540d3717ee0f6a7278a841601df61ac96a76168 | tar -x -C "$RUNNER_TEMP/s09-rc29-source"
+          node scripts/build-release.mjs --source "$RUNNER_TEMP/s09-rc29-source" --output "$RUNNER_TEMP/s09-rc29"
+          node scripts/build-release.mjs --output qa-release
+      - name: Verify packaged routes and real RC29-to-current service worker upgrade
+        run: python tests/release_upgrade_http_qa.py "$RUNNER_TEMP/s09-rc29" qa-release
+      - name: Upload verified runtime-only release candidate (not deployment)
+        uses: actions/upload-artifact@v4
+        with:
+          name: s09-release-candidate
+          path: qa-release/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
 
   device-qa:
     runs-on: ubuntu-24.04
