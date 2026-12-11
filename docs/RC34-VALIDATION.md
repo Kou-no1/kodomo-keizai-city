@@ -58,3 +58,16 @@
 5. 公開承認後にのみ本番反映と公式サイトのガイド・リンクを更新。QRは実URL・物理端末での読取を確認してから確定。販売は別承認。
 
 本資料は公開の実行や学習効果の保証を意味しない。物理端末と第三者査読は未実施。
+
+## 2026-12-11 正式公開（管理者の公開指示による実施）
+- アプリ： https://manabitane.jp/kodomo-keizai-city/
+- 公式ガイド： https://manabitane.jp/guide/kodomo-keizai-city/
+- 公式サイト： https://manabitane.jp/ （既存46作品を維持し47作品目を追加）
+- 学齢別入口： https://manabitane.jp/learn/
+- アプリ本体はmain b0821d2678fbe73b5b5d7ab93580d652ae86891c に反映。個別リポジトリのPagesは有効化せず、既存の公式Pagesリポジトリの `kodomo-keizai-city/` に技術検証済み141点を同一Git blob SHA・サイズで配信。アプリのバージョンは1.0.0-rc.34のまま。
+- 公式サイト本番コミット Kou-no1/kou-no1.github.io c492d42e5aa3fa79f6dbff46fc121cdf435a6c3c。
+- [掲載・ガイド・動画・実HTTP試験](https://github.com/Kou-no1/kou-no1.github.io/actions/runs/48718120310)：320・390・768・1280px合格。3ステップ実画面3枚、3本の実MP4・字幕・ポスター、ガイド生成、学習記録とオフラインを検証。既存46件のカタログ・先生向けデモは不変。
+- [本番Pagesデプロイ](https://github.com/Kou-no1/kou-no1.github.io/actions/runs/48718465022)：build、deploy、report-build-status 全成功。
+- [本番HTTPS照合](https://github.com/Kou-no1/kou-no1.github.io/actions/runs/48718466654)：公開アプリ、公式トップ、学習一覧、ガイド一覧、個別ガイド、動画・画像、主要ファイル29点（4,977,682 bytes）のSHA-256一致。
+- 動画はRC27の確認済み実画面から作成した無音・日本語テロップ付き3本（34秒・29秒・34秒）。公式ガイドでは主操作動画と補足動画2本、3枚の実画面を掲載。動画を公開サイトで新規撮り直したわけではない。
+- 物理端末、第三者教員査読、実寸印刷、学習効果の実証は未実施。無料公開のみで、販売・広告・決済は実施しない。公開後の実機試用と不具合受付を別途継続。既存試用URLに記録がある場合は本人によるJSONバックアップと復元を案内する。
