@@ -157,4 +157,16 @@ function readAloud(){
  speech.speak(utterance);tell('画面の説明を読み上げています。');
 }
 document.querySelector('.brand').addEventListener('click',e=>{e.preventDefault();go('home');});render();
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{document.querySelector('[data-offline-status]').textContent='オフライン準備を確認できませんでした。';});
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+ const status=document.querySelector('[data-offline-status]');
+ navigator.serviceWorker.register('./sw.js').then(reg=>{
+  const report=()=>{
+   if(reg.waiting?.state==='installed'&&navigator.serviceWorker.controller){status.textContent='更新の準備ができました。記録を確認し、このアプリのタブをすべて閉じて開き直すと更新されます。';}
+   else if(navigator.serviceWorker.controller?.state==='activated'){status.textContent='オフライン準備済み（動画は通信が必要です）。';}
+   else status.textContent='オフライン準備中。';
+  };
+  function watch(){reg.installing?.addEventListener('statechange',report);report();}
+  reg.addEventListener('updatefound',watch);
+  navigator.serviceWorker.addEventListener('controllerchange',report);watch();
+ }).catch(()=>{status.textContent='オフライン準備を確認できませんでした。';});
+}

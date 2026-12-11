@@ -27,6 +27,7 @@ class Handler(SimpleHTTPRequestHandler):
 with TemporaryDirectory() as temp,sync_playwright() as pw:
     site=Path(temp)/'web'/'kodomo-keizai-city'
     shutil.copytree(old/'site',site)
+    (site.parent/'qa-observer.html').write_text('<!doctype html><meta charset="utf-8"><title>Isolated update observer</title>',encoding='utf-8')
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=site.parent))
     thread=Thread(target=server.serve_forever,daemon=True);thread.start()
     base=f'http://127.0.0.1:{server.server_port}/kodomo-keizai-city/'
@@ -58,21 +59,61 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
         assert json.loads(saved)['shopping']['draft']['cart']['water']==1
         second=observe(ctx.new_page());second.goto(base);second.locator('.learning-path').wait_for()
         assert second.evaluate('k=>localStorage.getItem(k)',KEY)==saved
+        second.wait_for_function("navigator.serviceWorker.controller?.state==='activated'")
+        # An observer on the same origin but outside the service worker's scope.
+        observer=ctx.new_page()
+        observer.goto(base+'../qa-observer.html')
+        assert observer.evaluate('navigator.serviceWorker.controller===null')
         # Replace only the isolated server files. Old clients should continue using their old cache.
         shutil.copytree(new/'site',site,dirs_exist_ok=True)
         page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update()}")
-        page.wait_for_function("async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting",timeout=60000)
+        page.wait_for_function("async()=>{const r=await navigator.serviceWorker.getRegistration();return r?.waiting?.state==='installed'&&r.active?.state==='activated'}",timeout=60000)
         keys=page.evaluate('()=>caches.keys()')
         assert old_key in keys and new_key in keys and 's09-unrelated-test-cache' in keys
-        assert page.evaluate("async()=> (await import('./core.mjs')).VERSION")==old_inv['version']
-        assert second.evaluate("async()=> (await import('./core.mjs')).VERSION")==old_inv['version']
-        assert page.evaluate('k=>localStorage.getItem(k)',KEY)==saved
-        page.close();second.close()
-        # Activation after closing old tabs; no forced skipWaiting or cache deletion.
-        page=observe(ctx.new_page());page.goto(base)
-        page.wait_for_function("async([oldKey,newKey])=>{const k=await caches.keys();return navigator.serviceWorker.controller!==null&&!k.includes(oldKey)&&k.includes(newKey)&&k.includes('s09-unrelated-test-cache')}",arg=[old_key,new_key],timeout=60000)
-        page.reload();page.locator('.learning-path').wait_for()
-        assert page.evaluate("async()=> (await import('./core.mjs')).VERSION")==new_inv['version']
+        # A cached import alone cannot prove which worker responds to a new request.
+        for tab in [page,second]:
+            assert tab.evaluate("async()=> (await import('./core.mjs')).VERSION")==old_inv['version']
+            body=tab.evaluate("async()=> (await fetch('core.mjs?update-check=old',{cache:'no-store'})).text()")
+            assert "VERSION = '"+old_inv['version']+"'" in body,body[:200]
+            assert tab.evaluate('k=>localStorage.getItem(k)',KEY)==saved
+        # Verify all new precached bytes before allowing the update to activate.
+        expected=[f for f in new_inv['files'] if f['delivery']=='precache']
+        verified=observer.evaluate("""async([key,base,files])=>{
+            const cache=await caches.open(key);
+            for(const f of files){
+                const r=await cache.match(new URL(f.path,base).href);
+                if(!r||!r.ok)throw Error('Missing new cache resource '+f.path);
+                const b=await r.arrayBuffer(),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
+                if(b.byteLength!==f.bytes||hash!==f.sha256)throw Error('Wrong new cache resource '+f.path);
+            }
+            return files.length;
+        }""",[new_key,base,expected])
+        assert verified==len(expected)
+        print('PASS: both old tabs served old module bytes; waiting cache matches',verified,'new package resources.')
+        page.close()
+        # One old tab still open: new version must remain waiting.
+        assert second.evaluate("async()=> (await navigator.serviceWorker.getRegistration())?.waiting?.state")== 'installed'
+        second.close()
+        # Wait outside scope until activation (including waitUntil cleanup and claim) completes.
+        # Opening another scoped tab before this point can attach it to the old worker.
+        observer.wait_for_function("""async([scope,oldKey,newKey])=>{
+            const r=await navigator.serviceWorker.getRegistration(scope),k=await caches.keys();
+            return r?.active?.state==='activated'&&!r.waiting&&!r.installing&&!k.includes(oldKey)&&k.includes(newKey)&&k.includes('s09-unrelated-test-cache');
+        }""",arg=[base,old_key,new_key],timeout=60000)
+        observer.close()
+        page=observe(ctx.new_page());page.goto(base+'?update-check=new')
+        page.locator('.learning-path').wait_for()
+        page.wait_for_function("navigator.serviceWorker.controller?.state==='activated'",timeout=30000)
+        identity=page.evaluate("""()=>new Promise((resolve,reject)=>{
+            const channel=new MessageChannel(),timer=setTimeout(()=>reject(Error('Controller identity timeout')),5000);
+            channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data);};
+            navigator.serviceWorker.controller.postMessage('S09_CACHE_ID',[channel.port2]);
+        })""")
+        assert identity=={'cache':new_key,'scope':base},identity
+        actual=page.evaluate("async()=> (await import('./core.mjs')).VERSION")
+        assert actual==new_inv['version'],(actual,new_inv['version'],identity)
+        body=page.evaluate("async()=> (await fetch('core.mjs?update-check=new',{cache:'no-store'})).text()")
+        assert "VERSION = '"+new_inv['version']+"'" in body,body[:200]
         assert page.evaluate('k=>localStorage.getItem(k)',KEY)==saved
         assert page.locator('[data-resume-kind=market]').count()==1
         # Exercise the actual packaged site on the final deployment-style subpath.
@@ -107,6 +148,7 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
         assert page.evaluate('k=>localStorage.getItem(k)',KEY)==saved
         assert not errors,errors
         assert not external,external
+        # Expected online-only media manifest is requested only while online; all HTTP errors are failures.
         assert not failed,failed
         print('PASS: RC29 ->',new_inv['version'],'old worker waits for both tabs; new worker activates; exact learner bytes preserved.')
         print('PASS: packaged site 8 pages + 10 worksheet links online/offline, PDF, transcript fallback, no external requests or JS errors.')
