@@ -14,6 +14,7 @@ function testTradeObjects(api,model){
    const expected=course.id==='import'||course.id==='division'?r.goods:course.id==='export'?r.revenue:lane.id==='export'?r.exports:r.imports;
    check(lane.goods===expected,'canonical price');
    check(lane.q===(lane.field==='imports'?imports:quantity),'canonical quantity');
+   const view=api.shipmentLaneView(lane,0,true);check(view.includes('<span>'+lane.from+'へ</span><strong>← '+lane.goods.toLocaleString('ja-JP')+'円</strong><span>'+lane.to+'から</span>'),'payment arrow opposite goods');
    for(let count=0;count<=lane.q;count++){const s=api.shipmentState(lane,count);check(s.waiting+s.arrived===lane.q&&s.arrived===count,'cargo conserved');}
    check(api.nextShipment(lane,0,'all')===(lane.valid?lane.q:0),'all');
    check(api.nextShipment(lane,lane.q,'one')===lane.q,'bound');
