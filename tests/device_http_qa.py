@@ -629,6 +629,36 @@ def check_profile(pw, url, name):
             check_layout(page,(name,'registered-art',term))
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())') == original
         print(f'PASS: {name} category overview, {len(extra)} additionally registered term images, unchanged storage.')
+        # RC25: differences, ruby and high contrast retain selected conditions and remain read-only.
+        page.goto(url+'teacher.html?topic=market',wait_until='domcontentloaded')
+        activate(page.locator('[data-demo-action=choice][data-id=high]'))
+        assert page.locator('.demo-difference').count()==0
+        assert page.locator('[data-demo-action=reveal]').get_attribute('aria-expanded')=='false'
+        activate(page.locator('[data-demo-action=reveal]'))
+        assert page.locator('[data-demo-action=reveal]').get_attribute('aria-expanded')=='true'
+        assert page.locator('.demo-difference tbody tr').evaluate_all('(els)=>els.map(e=>Number(e.dataset.delta))')==[6,-6]
+        activate(page.locator('#demo-ruby'))
+        assert page.locator('#demo-ruby').get_attribute('aria-pressed')=='true'
+        assert page.locator('#demo ruby[data-reading-ruby]').count()>0
+        activate(page.locator('#demo-contrast'))
+        assert page.locator('body').evaluate("e=>e.classList.contains('demo-contrast')")
+        assert page.locator('[data-demo-action=choice][data-id=high]').get_attribute('aria-pressed')=='true'
+        assert page.locator('.demo-difference tbody tr').evaluate_all('(els)=>els.map(e=>Number(e.dataset.delta))')==[6,-6]
+        check_layout(page,(name,'teacher-accessibility'))
+        page.screenshot(path=str(OUT/(name+'-teacher-accessible.png')))
+        activate(page.locator('#demo-ruby'))
+        activate(page.locator('#demo-contrast'))
+        activate(page.locator('[data-demo-action=reveal]'))
+        assert page.locator('.demo-difference').count()==0
+        assert page.locator('.demo-next').count()==0
+        activate(page.locator('[data-demo-action=topic][data-id=trade]'))
+        activate(page.locator('[data-demo-action=reveal]'))
+        assert page.locator('.demo-difference tbody tr').evaluate_all('(els)=>els.map(e=>Number(e.dataset.delta))')==[1200,1800]
+        page.locator('.demo-next a[href="glossary.html?term=exchange"]').click()
+        page.locator('#selected-word-title').wait_for()
+        assert page.locator('#selected-word-title').inner_text()=='為替'
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())')==original
+        print(f'PASS: {name} teacher differences, ruby, contrast, reveal and related learning link; no save writes.')
         assert not errors, errors
         print(f'PASS: {name} city glossary: 5 illustrations, 18 interactive values, service and carryover tables and unchanged storage.')
         print(f'PASS: {name} bank glossary: 5 illustrations, 20 interactive values, interest schedules, loan breakdown and unchanged storage.')

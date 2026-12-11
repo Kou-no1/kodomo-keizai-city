@@ -259,6 +259,18 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.wait_for_function("()=>[...document.querySelectorAll('.word-scene img')].every(i=>i.complete&&i.naturalWidth>0)")
             assert page.evaluate('k => localStorage.getItem(k)', KEY) == newer
             print('PASS: offline all-condition comparison, scene images and unchanged learner storage.')
+            page.goto(url+'teacher.html?topic=market')
+            page.locator('[data-demo-action=reveal]').click()
+            assert page.locator('.demo-difference tbody tr').evaluate_all('(els)=>els.map(e=>Number(e.dataset.delta))')==[6,-6]
+            page.locator('#demo-ruby').click()
+            assert page.locator('#demo ruby[data-reading-ruby]').count()>0
+            page.locator('#demo-contrast').click()
+            assert page.locator('body').evaluate("e=>e.classList.contains('demo-contrast')")
+            assert page.evaluate('k=>localStorage.getItem(k)',KEY)==newer
+            page.locator('.demo-next a[href="glossary.html?term=budget"]').click()
+            page.locator('#selected-word-title').wait_for()
+            assert page.evaluate('k=>localStorage.getItem(k)',KEY)==newer
+            print('PASS: offline teacher comparison, reading options and glossary navigation; storage unchanged.')
             # RC23: use the actual running module version and exact SW scope, never a hardcoded RC suffix.
             # Verify all thirty dedicated terms and all six overviews, including all new art.
             registered_art = verify_offline_art(page)
@@ -300,7 +312,7 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             assert page.evaluate('k=>localStorage.getItem(k)',KEY)==newer
             page.once('dialog',lambda d:d.accept())
             page.locator('#file').set_input_files({'name':'valid.json','mimeType':'application/json','buffer':saved.encode('utf-8')})
-            page.wait_for_function('k=>JSON.parse(localStorage.getItem(k)).grade==="p1"',arg=KEY)
+            page.wait_for_function("([k,expected])=>localStorage.getItem(k)===expected",arg=[KEY,saved],timeout=10000)
             page.locator('#storage-heading').wait_for()
             assert page.evaluate('k=>JSON.parse(localStorage.getItem(k)).shopping.draft.cart.water',KEY)==1
             # Only this disposable browser profile is deliberately corrupted.
@@ -313,7 +325,7 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             assert Path(info.value.path()).read_text(encoding='utf-8')=='{broken'
             page.once('dialog',lambda d:d.accept())
             page.locator('#file').set_input_files({'name':'restore.json','mimeType':'application/json','buffer':newer.encode('utf-8')})
-            page.wait_for_function('k=>JSON.parse(localStorage.getItem(k)).grade==="p6"',arg=KEY)
+            page.wait_for_function("([k,expected])=>localStorage.getItem(k)===expected",arg=[KEY,newer],timeout=10000)
             page.locator('#storage-heading').wait_for()
             assert page.locator('[data-save-warning]').count()==0
             page.once('dialog',lambda d:d.dismiss())

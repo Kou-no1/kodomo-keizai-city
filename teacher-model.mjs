@@ -25,3 +25,17 @@ export function compareDemo(topicId,choiceId){
  return {baseline:t.calculate(t.baseline),selected:t.calculate(choiceId)};
 }
 export function formatMetric(value,unit){return value.toLocaleString('ja-JP',{maximumFractionDigits:2})+' '+unit;}
+
+ // RC25: same quantities and units, signed differences in hundredths.
+export function demoDifference(topicId,choiceId){
+ const {baseline,selected}=compareDemo(topicId,choiceId);
+ return baseline.metrics.map((a,i)=>{const b=selected.metrics[i];if(!b||a.label!==b.label||a.unit!==b.unit)throw Error('比較項目が一致しません');const delta=Math.round(b.value*100)-Math.round(a.value*100);return {label:a.label,unit:a.unit,before:a.value,after:b.value,delta:delta/100};});
+}
+const TEACHER_LINKS=Object.freeze({
+ market:Object.freeze({term:'budget',worksheet:'S09-W01',research:'prices',map:null}),
+ logistics:Object.freeze({term:'logistics',worksheet:'S09-W06',research:'fuel',map:'delivery'}),
+ mayor:Object.freeze({term:'allocation',worksheet:'S09-W05',research:'tax',map:'tax'}),
+ interest:Object.freeze({term:'compound',worksheet:'S09-W04',research:'interest',map:null}),
+ trade:Object.freeze({term:'exchange',worksheet:'S09-W09',research:'exchange',map:'exchange'})
+});
+export function teacherLinks(id){return Object.hasOwn(TEACHER_LINKS,id)?TEACHER_LINKS[id]:null;}
