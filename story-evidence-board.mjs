@@ -25,14 +25,14 @@ export function storyReasonBoard(c,d){
  const v=storyBoardState(c,d),full=v.selected.length===2;
  return `<section class="panel detective-board detective-reason"><h2>${esc(c.question)}</h2><div class="story-choices detective-hypotheses" role="group" aria-label="理由の候補">${c.choices.map((s,i)=>`<button type="button" data-action="story-hypothesis" data-id="${i}" aria-pressed="${d.hypothesis===i}"><span class="detective-choice-number" aria-hidden="true">${i+1}</span><span>${esc(s)}</span>${d.hypothesis===i?'<small>✓ 選択中</small>':''}</button>`).join('')}</div><div class="detective-reason-layout"><section class="detective-pinboard" data-story-drop="board"><div class="detective-board-title"><h3>選んだ根拠</h3><strong>${v.selected.length} / 2</strong></div><div class="detective-pin-slots">${[0,1].map(i=>v.selected[i]?evidenceChoice(v.selected[i],true,full):`<span class="detective-pin-empty"><span aria-hidden="true">📌</span>資料 ${i+1} を置こう</span>`).join('')}</div><p class="detective-brief">選んだ説明を支える資料を2枚。</p></section><section class="detective-desk" data-story-drop="desk"><h3>調べた資料</h3><div class="story-evidence detective-desk-grid">${v.desk.map(e=>evidenceChoice(e,false,full)).join('')||'<p class="detective-empty">机の資料なし</p>'}</div></section></div><div class="actions"><button type="button" class="primary" data-action="story-advance" ${!full||d.hypothesis===null?'disabled':''}>根拠を確かめる →</button></div><p id="story-feedback" class="banner" role="status">選んだ理由を、2枚の資料で説明できるかな？</p></section>`;
 }
-export function storyProof(c,d){
+export function storyProof(c,d,showExplain=true){
  const v=storyBoardState(c,d);
- return `<section class="detective-proof"><h3>根拠にした2枚の資料</h3><div class="story-evidence detective-proof-grid">${v.selected.map(detectiveDoc).join('')}</div><p class="detective-proof-explain">${esc(c.explain)}</p></section>`;
+ return `<section class="detective-proof"><h3>根拠にした2枚の資料</h3><div class="story-evidence detective-proof-grid">${v.selected.map(detectiveDoc).join('')}</div>${showExplain?`<p class="detective-proof-explain">${esc(c.explain)}</p>`:''}</section>`;
 }
 export function storyDropTarget(source,drop){
  if(!source||!drop||source.disabled)return false;
  const targets={unopened:'notebook',desk:'board',board:'desk'};
- return targets[source.dataset.storySource]===drop.dataset.storyDrop;
+ return Object.hasOwn(targets,source.dataset.storySource)&&targets[source.dataset.storySource]===drop.dataset.storyDrop;
 }
 export function attachStoryDrag(root){
  const sources=Array.from(root.querySelectorAll('[data-story-source]')),drops=Array.from(root.querySelectorAll('[data-story-drop]'));

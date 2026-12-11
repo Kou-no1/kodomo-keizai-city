@@ -316,6 +316,36 @@ def run(profile):
                 page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key)).shopping.draft.cart.bread === 1", arg=KEY)
                 equal(state()["shopping"]["draft"]["cart"], {"bread": 1}, "touch drag exactly once")
                 screen("13-touch-drag")
+                # The same real touch event path is used for collecting and pinning evidence.
+                enter("story-menu", "story-start", "bread-price", ".story-unopened")
+                def drag_evidence(source_selector, drop_selector):
+                    grip = loc(source_selector + ' [data-touch-grip]')
+                    grip.wait_for(state="visible")
+                    loc(drop_selector).wait_for(state="visible")
+                    coords = page.evaluate("""([sourceSelector,dropSelector])=>{
+                        const source=document.querySelector(sourceSelector+' [data-touch-grip]'),target=document.querySelector(dropSelector);
+                        const a=source.getBoundingClientRect(),b=target.getBoundingClientRect(),sy=a.top+a.height/2;
+                        const ty=Math.max(b.top+12,Math.min(b.bottom-12,sy));
+                        window.scrollBy({top:(sy+ty)/2-innerHeight/2,behavior:'instant'});
+                        const c=source.getBoundingClientRect(),d=target.getBoundingClientRect(),x=c.left+c.width/2,y=c.top+c.height/2;
+                        const tx=d.left+d.width/2,dy=Math.max(d.top+12,Math.min(d.bottom-12,y));
+                        const hit=(xx,yy,selector)=>!!document.elementFromPoint(xx,yy)?.closest(selector);
+                        return {x,y,tx,ty:dy,ok:x>=0&&x<innerWidth&&y>=12&&y<innerHeight-12&&tx>=0&&tx<innerWidth&&dy>=12&&dy<innerHeight-12&&hit(x,y,sourceSelector)&&hit(tx,dy,dropSelector)};
+                    }""", [source_selector, drop_selector])
+                    assert coords["ok"], f"evidence drag targets not visible: {coords}"
+                    x, y, tx, ty = [coords[k] for k in ("x","y","tx","ty")]
+                    event("touchStart", [{"x": x, "y": y, "id": 2}])
+                    for step in range(1, 11):
+                        event("touchMove", [{"x": x+(tx-x)*step/10, "y": y+(ty-y)*step/10, "id": 2}])
+                    event("touchEnd", [])
+                drag_evidence('[data-story-source="unopened"][data-id="hours"]','[data-story-drop="notebook"]')
+                equal(state()["story"]["draft"]["seen"], ["hours"], "touch evidence collection exactly once")
+                for ident in ["cost","shelf","weather"]:
+                    click_action("story-visit", f'[data-id="{ident}"]')
+                click_action("story-advance")
+                drag_evidence('[data-story-source="desk"][data-id="cost"]','[data-story-drop="board"]')
+                equal(state()["story"]["draft"]["selected"], ["cost"], "touch evidence pin exactly once")
+                screen("13b-touch-evidence")
                 touch.close()
             # WebKit's set_offline + reload failed internally in RC49. Use a real closed
             # origin for ALL engines instead of hiding the failure or allowing network.

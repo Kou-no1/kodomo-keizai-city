@@ -39,6 +39,7 @@ function testStoryBoard(api,model){
   const data={},dt={types:['application/x-keizai-evidence'],setData(k,v){data[k]=v},getData(k){return data[k]}},e={dataTransfer:dt,preventDefault(){}};
   events.get('s:dragstart')(e);events.get('b:drop')(e);check(clicks===0,'wrong drop');events.get('a:drop')(e);check(clicks===1,'correct drop');events.get('a:drop')(e);check(clicks===1,'duplicate');s.disabled=true;check(!api.storyDropTarget(s,a),'disabled');
  }
+ check(!api.storyDropTarget({dataset:{storySource:'unknown'}},{dataset:{}}),'unknown source rejected');
  return {checks,investigateCases,reasonCases};
 }
 console.log(testStoryBoard(api,model));

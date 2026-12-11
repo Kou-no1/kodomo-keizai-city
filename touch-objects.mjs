@@ -14,7 +14,7 @@ export function touchDestination(source,drop,root){
  else if(s.cargoSource){if(d.cargoDrop==='order')button=source;}
  else if(s.citySource){const target=s.citySource.startsWith('cycle-')?s.citySource:s.key==='stock'?'stock':s.key==='buy'?'buy':null;if(target&&d.cityDrop===target)button=source;}
  else if(s.tradeSource){if(d.tradeDrop===s.tradeSource)button=source;}
- else if(s.storySource){if(({unopened:'notebook',desk:'board',board:'desk'})[s.storySource]===d.storyDrop)button=source;}
+ else if(s.storySource){const targets={unopened:'notebook',desk:'board',board:'desk'};if(Object.hasOwn(targets,s.storySource)&&targets[s.storySource]===d.storyDrop)button=source;}
  return button&&!button.disabled&&typeof button.click==='function'?button:null;
 }
 export function dragMoved(start,x,y){return Math.hypot(x-start.x,y-start.y)>=9;}

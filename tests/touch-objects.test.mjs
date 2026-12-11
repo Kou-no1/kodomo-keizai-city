@@ -22,6 +22,7 @@ function testTouch(api){
  ];
  for(const [s,yes,no,expected] of cases){check(api.touchDestination(s,{dataset:yes},root)===(expected??s),'correct destination');check(api.touchDestination(s,{dataset:no},root)===null,'wrong destination');s.disabled=true;check(api.touchDestination(s,{dataset:yes},root)===null,'disabled');s.disabled=false;}
  civic.disabled=true;check(api.touchDestination(btn({civicToken:'pool-1'}),{dataset:{civicDrop:'school'}},root)===null,'disabled recipient');
+ check(api.touchDestination(btn({storySource:'unknown'}),{dataset:{}},root)===null,'unknown source rejected');
  check(!api.dragMoved({x:0,y:0},3,4)&&api.dragMoved({x:0,y:0},9,0),'drag threshold');
  const make=(label,open)=>({open,querySelector(){return {textContent:label}}}),first=make('詳細',true),other=make('帳簿',false),scroller={scrollLeft:45};
  const snapshot=api.snapshotControls({querySelectorAll(q){return q==='details'?[first,other]:[scroller]}});
