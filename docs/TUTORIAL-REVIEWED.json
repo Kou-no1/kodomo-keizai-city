@@ -1,0 +1,65 @@
+{
+  "status": "reviewed",
+  "source_commit": "6eb2002b0c8180e391485c5b99dfd63a37f1c459",
+  "artifact_id": 16475385641,
+  "archive_sha256": "b9f0ef5e845f09b3d4f3fbbaf7cb9e2aac89f7fb150d2a5ec35665434c6598e7",
+  "videos": [
+    {
+      "id": "first-shopping",
+      "seconds": 34,
+      "frames": 6,
+      "files": {
+        "first-shopping.mp4": {
+          "bytes": 386003,
+          "sha256": "f2c276cf3af1ac956f518275893995b05b7bcc8011bb996e2edcf536394df0e4"
+        },
+        "first-shopping.vtt": {
+          "bytes": 550,
+          "sha256": "2e9f84909593d0877305b63fb87b9543c0bfa6890818865fead5c2c9464643cc"
+        },
+        "first-shopping-poster.png": {
+          "bytes": 208410,
+          "sha256": "342beb91fffef3c6a69ec1acdcea38eb160e3ec3e6e587bc97049de4cd2ba666"
+        }
+      }
+    },
+    {
+      "id": "glossary",
+      "seconds": 29,
+      "frames": 5,
+      "files": {
+        "glossary.mp4": {
+          "bytes": 309736,
+          "sha256": "1181947f86a006b9ef0620ba9c75082fbef1e27fd4868a748ce3f9171ae4e62c"
+        },
+        "glossary.vtt": {
+          "bytes": 519,
+          "sha256": "940a3442053898e79d19805724ba95a8cc1aec0d8468a30320742b7fc44d540f"
+        },
+        "glossary-poster.png": {
+          "bytes": 252396,
+          "sha256": "24a610ba0941ce54d7dbb02f1583323c04b9fa6f1e90688e95cc9c5fa51eec34"
+        }
+      }
+    },
+    {
+      "id": "teacher-demo",
+      "seconds": 34,
+      "frames": 6,
+      "files": {
+        "teacher-demo.mp4": {
+          "bytes": 555034,
+          "sha256": "5f13d6f157e4c84927b965ecfef7fdd0dfef026155960941db3da2adaa3f8be3"
+        },
+        "teacher-demo.vtt": {
+          "bytes": 602,
+          "sha256": "62082c935317e0cc1a613e1b3aa9db15210d34bedc62db2172daa4f438a28f37"
+        },
+        "teacher-demo-poster.png": {
+          "bytes": 216745,
+          "sha256": "121b41b723bea01e2ec8735858baf22467768ba596dc40d27f115bb51d915d7f"
+        }
+      }
+    }
+  ]
+}

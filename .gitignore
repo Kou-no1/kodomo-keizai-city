@@ -1,0 +1,17 @@
+preview.html
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+/docs/qa/**
+!/docs/qa/.gitkeep
+!/docs/qa/rc1/
+!/docs/qa/rc1/.gitkeep
+/assets/originals/
+
+/qa-release/
+/qa-device/
+/qa-video/
+/qa-playable/
+
+/qa-update-diagnostics.json
