@@ -80,7 +80,28 @@ def run(profile):
             assert loc(".market-play-board").count() == 1
             click_action("market-pay")
             click_action("market-payment", '[data-id="20"]')
-            loc("#change-answer").fill("10")
+            assert loc("#change-answer").input_value() == "", "answer must not be prefilled"
+            press('[data-change-add="5"]')
+            press('[data-change-add="1"]')
+            equal(loc("#change-answer").input_value(), "6", "coin total")
+            snapshot = state()["shopping"]["draft"]
+            press('#market-change-form button[type="submit"]')
+            assert "もう一度" in loc("#market-feedback").inner_text()
+            equal(state()["shopping"]["draft"], snapshot, "wrong answer not saved")
+            press('[data-change-remove="1"]')
+            equal(loc("#change-answer").input_value(), "5", "coin removal")
+            press('[data-change-add="5"]')
+            equal(loc("#change-answer").input_value(), "10", "two five coins")
+            assert page.locator('[data-change-remove]').count() == 2
+            screen("02b-register")
+            loc("#change-answer").fill("7")
+            assert page.locator('[data-change-remove]').count() == 3
+            press('[data-change-zero]')
+            equal(loc("#change-answer").input_value(), "0", "explicit zero")
+            press('[data-change-clear]')
+            equal(loc("#change-answer").input_value(), "", "clear")
+            press('[data-change-add="10"]')
+            equal(loc("#change-answer").input_value(), "10", "correct coin answer")
             press('#market-change-form button[type="submit"]')
             equal(state()["shopping"]["draft"]["step"], "reflect", "payment")
             click_action("market-finish")
@@ -182,7 +203,7 @@ def run(profile):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.51" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.52" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
