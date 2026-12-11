@@ -688,6 +688,20 @@ def check_profile(pw, url, name):
         assert not page.locator('#guide-detail').is_visible()
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())')==original
         print(f'PASS: {name} nine home/classroom guides, activity durations, links, layout and unchanged storage.')
+        # RC27: transcript cards are real, read-only, and never advertise unregistered videos.
+        page.goto(url+'guide.html?audience=family',wait_until='domcontentloaded')
+        page.locator('[data-tutorial=first-shopping]').wait_for()
+        assert page.locator('.tutorial-card').count()==3
+        for id,steps in [('first-shopping',6),('glossary',5),('teacher-demo',6)]:
+            card=page.locator(f'[data-tutorial="{id}"]')
+            activate(card.locator('summary'))
+            assert card.locator('li').count()==steps
+            assert card.locator('li').first.is_visible()
+            assert card.locator('.guide-link').evaluate('(e)=>e.getBoundingClientRect().height>=48')
+            check_layout(page,(name,'tutorial',id))
+        assert page.locator('#guide-tutorials video').count()==0
+        assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())')==original
+        print(f'PASS: {name} three tutorial transcripts, 17 steps, links and unchanged records.')
         assert not errors, errors
         print(f'PASS: {name} city glossary: 5 illustrations, 18 interactive values, service and carryover tables and unchanged storage.')
         print(f'PASS: {name} bank glossary: 5 illustrations, 20 interactive values, interest schedules, loan breakdown and unchanged storage.')

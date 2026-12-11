@@ -26,3 +26,19 @@ if(p){
  if(location.hash==='#guide-detail'){detail.focus({preventScroll:true});detail.scrollIntoView({block:'start'});}
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+async function tutorials(){
+ const list=document.querySelector('#tutorial-list');
+ try{
+  const response=await fetch(new URL('./tutorial-catalog.json',import.meta.url));if(!response.ok)throw Error('not ready');
+  const data=await response.json();
+  list.replaceChildren(...data.map(v=>{
+   const card=node('article',undefined,'tutorial-card');card.dataset.tutorial=v.id;
+   const img=node('img');img.src='assets/'+v.art;img.alt='';img.width=500;img.height=500;img.loading='lazy';img.addEventListener('error',()=>img.hidden=true,{once:true});
+   const copy=node('div',undefined,'tutorial-copy'),seconds=v.steps.reduce((sum,s)=>sum+s.seconds,0),d=node('details'),summary=node('summary','操作手順（'+v.steps.length+'ステップ）');
+   const ol=node('ol');for(const s of v.steps)ol.append(node('li',s.caption));d.append(summary,ol);
+   copy.append(node('small',v.audience+' · 動画原稿 '+seconds+'秒'),node('h3',v.title),node('p',v.description),d,link('体験画面を開く →',v.entry));card.append(img,copy);return card;
+  }));
+ }catch{list.replaceChildren(node('p','手順を読み込めませんでした。上の活動案・共通案内をご利用ください。'));}
+}
+tutorials();

@@ -280,6 +280,13 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
             page.locator('[data-guide-plan=class-civic]').wait_for()
             assert page.evaluate('k=>localStorage.getItem(k)',KEY)==newer
             print('PASS: offline adult guide and classroom links; storage unchanged.')
+            page.goto(url+'guide.html?audience=family')
+            page.locator('[data-tutorial=first-shopping]').wait_for()
+            assert page.locator('.tutorial-card').count()==3
+            page.locator('[data-tutorial=first-shopping] summary').click()
+            assert page.locator('[data-tutorial=first-shopping] li').count()==6
+            assert page.evaluate('k=>localStorage.getItem(k)',KEY)==newer
+            print('PASS: offline tutorial transcripts; no learner storage writes.')
             # RC23: use the actual running module version and exact SW scope, never a hardcoded RC suffix.
             # Verify all thirty dedicated terms and all six overviews, including all new art.
             registered_art = verify_offline_art(page)

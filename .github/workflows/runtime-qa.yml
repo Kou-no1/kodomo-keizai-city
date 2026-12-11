@@ -66,3 +66,27 @@ jobs:
           path: qa-device/*.png
           if-no-files-found: ignore
           retention-days: 14
+
+  guide-video-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install local screen capture and Japanese caption tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+          python -m pip install Pillow==12.3.0 playwright==1.57.0
+          python -m playwright install --with-deps chromium
+      - name: Render actual UI tutorial previews
+        run: python scripts/render_tutorial_previews.py --output qa-video
+      - name: Upload review-only videos and captions
+        uses: actions/upload-artifact@v4
+        with:
+          name: guide-video-preview
+          path: qa-video/
+          if-no-files-found: error
+          retention-days: 14
