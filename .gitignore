@@ -13,3 +13,5 @@ Thumbs.db
 /qa-device/
 /qa-video/
 /qa-playable/
+
+/qa-update-diagnostics.json

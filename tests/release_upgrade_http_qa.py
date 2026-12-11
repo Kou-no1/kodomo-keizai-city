@@ -1,5 +1,6 @@
 """Serve only the allowlisted package; verify RC29->current worker update with isolated learner data."""
-import json, os, shutil, sys
+import hashlib, json, os, shutil, sys
+from urllib.parse import urlsplit
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from functools import partial
@@ -15,8 +16,13 @@ new_inv=json.loads((new/'release-inventory.json').read_text())
 assert old_inv['version']=='1.0.0-rc.29'
 assert new_inv['version']!=old_inv['version']
 
+server_events=[]
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
+    def log_request(self,code='-',size='-'):
+        u=urlsplit(self.path)
+        if u.path.endswith('/sw.js') or 's09-release=' in u.query:
+            server_events.append({'path':u.path,'query':u.query,'status':str(code)})
     def end_headers(self):
         self.send_header('Cache-Control','no-store')
         super().end_headers()
@@ -38,13 +44,29 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
     if os.environ.get('CHROMIUM_PATH'):opts['executable_path']=os.environ['CHROMIUM_PATH']
     browser=pw.chromium.launch(**opts)
     ctx=browser.new_context(viewport={'width':390,'height':844})
-    errors=[];external=[];failed=[]
+    errors=[];external=[];failed=[];checkpoints=[]
     def observe(p):
         p.set_default_timeout(15000)
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.on('request',lambda r:external.append(r.url) if r.url.startswith(('http:','https:')) and not r.url.startswith(base) else None)
         p.on('response',lambda r:failed.append(r.url) if r.status>=400 and r.url.startswith(base) else None)
         return p
+    def snapshot(p,label):
+        try:
+            data=p.evaluate("""async(scope)=>{
+                const r=await navigator.serviceWorker.getRegistration(scope);
+                const describe=w=>w?{state:w.state,url:w.scriptURL}:null;
+                const keys=await caches.keys(),entries=[];
+                for(const key of keys){
+                    if(!key.startsWith('manabitane-s09-keizai:'))continue;
+                    const cache=await caches.open(key),urls=(await cache.keys()).map(x=>x.url);
+                    entries.push({key,count:urls.length,urls});
+                }
+                return {active:describe(r?.active),waiting:describe(r?.waiting),installing:describe(r?.installing),controller:describe(navigator.serviceWorker.controller),keys,entries};
+            }""",base)
+            checkpoints.append({'label':label,'browser':data,'serverEvents':len(server_events)})
+        except Exception as exc:
+            checkpoints.append({'label':label,'diagnosticError':str(exc)})
     try:
         page=observe(ctx.new_page())
         page.goto(base);page.locator('.learning-path').wait_for()
@@ -64,8 +86,11 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
         observer=ctx.new_page()
         observer.goto(base+'../qa-observer.html')
         assert observer.evaluate('navigator.serviceWorker.controller===null')
+        snapshot(page,'before update')
         # Replace only the isolated server files. Old clients should continue using their old cache.
         shutil.copytree(new/'site',site,dirs_exist_ok=True)
+        assert hashlib.sha256((site/'sw.js').read_bytes()).hexdigest()==next(x['sha256'] for x in new_inv['files'] if x['path']=='sw.js')
+        assert hashlib.sha256((site/'core.mjs').read_bytes()).hexdigest()==next(x['sha256'] for x in new_inv['files'] if x['path']=='core.mjs')
         page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update()}")
         page.wait_for_function("async()=>{const r=await navigator.serviceWorker.getRegistration();return r?.waiting?.state==='installed'&&r.active?.state==='activated'}",timeout=60000)
         keys=page.evaluate('()=>caches.keys()')
@@ -78,17 +103,13 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
             assert tab.evaluate('k=>localStorage.getItem(k)',KEY)==saved
         # Verify all new precached bytes before allowing the update to activate.
         expected=[f for f in new_inv['files'] if f['delivery']=='precache']
-        waiting_identity=page.evaluate("""async()=>new Promise((resolve,reject)=>{
-            navigator.serviceWorker.getRegistration().then(r=>{
-                const channel=new MessageChannel(),timer=setTimeout(()=>reject(Error('Waiting worker identity timeout')),5000);
-                channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data);};
-                r.waiting.postMessage('S09_CACHE_ID',[channel.port2]);
-            },reject);
-        })""")
-        assert waiting_identity=={'cache':new_key,'scope':base},waiting_identity
+        # An installed waiting worker need not respond to a message before activation.
+        # Inspect its canonical cache bytes without requiring a message or opening a new scoped tab.
+        snapshot(page,'waiting before hash verification')
         verified=page.evaluate("""async([key,base,files])=>{
             if(!(await caches.keys()).includes(key))throw Error('Waiting cache absent: '+key);
             const cache=await caches.open(key),keys=(await cache.keys()).map(r=>r.url);
+            if(keys.length<files.length)throw Error('Incomplete waiting cache: '+key+'; expected='+files.length+'; actual='+keys.length+'; sample='+JSON.stringify(keys.slice(0,5)));
             for(const f of files){
                 const url=new URL(f.path,base).href,r=await cache.match(url);
                 if(!r||!r.ok)throw Error('Missing new cache resource '+f.path+'; key count='+keys.length+'; first keys='+JSON.stringify(keys.slice(0,5)));
@@ -99,7 +120,7 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
         }""",[new_key,base,expected])
         assert verified==len(expected)
         print('PASS: both old tabs served old module bytes; waiting cache matches',verified,'new package resources.')
-        print('PASS: waiting controller identity matches exact new release.')
+        snapshot(page,'all waiting cache bytes verified')
         page.close()
         # One old tab still open: new version must remain waiting.
         assert second.evaluate("async()=> (await navigator.serviceWorker.getRegistration())?.waiting?.state")== 'installed'
@@ -110,20 +131,32 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
             const r=await navigator.serviceWorker.getRegistration(scope),k=await caches.keys();
             return r?.active?.state==='activated'&&!r.waiting&&!r.installing&&!k.includes(oldKey)&&k.includes(newKey)&&k.includes('s09-unrelated-test-cache');
         }""",arg=[base,old_key,new_key],timeout=60000)
+        snapshot(observer,'activation completed outside scope')
         observer.close()
         page=observe(ctx.new_page());page.goto(base+'?update-check=new')
         page.locator('.learning-path').wait_for()
         page.wait_for_function("navigator.serviceWorker.controller?.state==='activated'",timeout=30000)
-        identity=page.evaluate("""()=>new Promise((resolve,reject)=>{
-            const channel=new MessageChannel(),timer=setTimeout(()=>reject(Error('Controller identity timeout')),5000);
-            channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data);};
-            navigator.serviceWorker.controller.postMessage('S09_CACHE_ID',[channel.port2]);
-        })""")
-        assert identity=={'cache':new_key,'scope':base},identity
+        # Prove which version is actually served, even when the network is unavailable.
+        # A controller message is not used as a gate: the executable bytes are the evidence.
+        snapshot(page,'new controlled document')
         actual=page.evaluate("async()=> (await import('./core.mjs')).VERSION")
-        assert actual==new_inv['version'],(actual,new_inv['version'],identity)
-        body=page.evaluate("async()=> (await fetch('core.mjs?update-check=new',{cache:'no-store'})).text()")
-        assert "VERSION = '"+new_inv['version']+"'" in body,body[:200]
+        assert actual==new_inv['version'],(actual,new_inv['version'])
+        expected_core=next(x for x in new_inv['files'] if x['path']=='core.mjs')
+        expected_app=next(x for x in new_inv['files'] if x['path']=='app.mjs')
+        ctx.set_offline(True)
+        hashes=page.evaluate("""async()=> {
+            const result={};
+            for(const p of ['core.mjs','app.mjs']){
+                const r=await fetch(p+'?update-check=new',{cache:'no-store'});
+                if(!r.ok)throw Error('New offline code response: '+p+' '+r.status);
+                const b=await r.arrayBuffer();
+                result[p]=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
+            }
+            return result;
+        }""")
+        assert hashes=={'core.mjs':expected_core['sha256'],'app.mjs':expected_app['sha256']},hashes
+        ctx.set_offline(False)
+        print('PASS: activated release serves exact packaged core and app code with network disabled.')
         assert page.evaluate('k=>localStorage.getItem(k)',KEY)==saved
         assert page.locator('[data-resume-kind=market]').count()==1
         # Exercise the actual packaged site on the final deployment-style subpath.
@@ -162,5 +195,10 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
         assert not failed,failed
         print('PASS: RC29 ->',new_inv['version'],'old worker waits for both tabs; new worker activates; exact learner bytes preserved.')
         print('PASS: packaged site 8 pages + 10 worksheet links online/offline, PDF, transcript fallback, no external requests or JS errors.')
+    except Exception:
+        for tab in ctx.pages:
+            snapshot(tab,'failure')
+        raise
     finally:
+        Path('qa-update-diagnostics.json').write_text(json.dumps({'from':old_inv['version'],'to':new_inv['version'],'checkpoints':checkpoints,'serverEvents':server_events,'pageErrors':errors,'failedResponses':failed,'externalRequests':external},ensure_ascii=False,indent=2),encoding='utf-8')
         ctx.close();browser.close();server.shutdown();server.server_close();thread.join(timeout=5)

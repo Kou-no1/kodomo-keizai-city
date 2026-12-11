@@ -41,8 +41,18 @@ jobs:
           git archive 0540d3717ee0f6a7278a841601df61ac96a76168 | tar -x -C "$RUNNER_TEMP/s09-rc29-source"
           node scripts/build-release.mjs --source "$RUNNER_TEMP/s09-rc29-source" --output "$RUNNER_TEMP/s09-rc29"
           node scripts/build-release.mjs --output qa-release
+      - name: Verify fresh packaged site independently of upgrade
+        run: python tests/release_package_http_qa.py qa-release
       - name: Verify packaged routes and real RC29-to-current service worker upgrade
         run: python tests/release_upgrade_http_qa.py "$RUNNER_TEMP/s09-rc29" qa-release
+      - name: Upload isolated upgrade diagnostics (test data only)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s09-update-diagnostics
+          path: qa-update-diagnostics.json
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Upload verified runtime-only release candidate (not deployment)
         uses: actions/upload-artifact@v4
         with:
