@@ -15,7 +15,10 @@ function testTouch(api){
  [btn({citySource:'buy-1',key:'buy'}),{cityDrop:'buy'},{cityDrop:'stock'}],
  [btn({citySource:'cycle-buy',key:'buy'}),{cityDrop:'cycle-buy'},{cityDrop:'buy'}],
  [btn({citySource:'cycle-produce',key:'produce'}),{cityDrop:'cycle-produce'},{cityDrop:'cycle-process'}],
- [btn({tradeSource:'import'}),{tradeDrop:'import'},{tradeDrop:'export'}]
+ [btn({tradeSource:'import'}),{tradeDrop:'import'},{tradeDrop:'export'}],
+ [btn({storySource:'unopened'}),{storyDrop:'notebook'},{storyDrop:'board'}],
+ [btn({storySource:'desk'}),{storyDrop:'board'},{storyDrop:'desk'}],
+ [btn({storySource:'board'}),{storyDrop:'desk'},{storyDrop:'notebook'}]
  ];
  for(const [s,yes,no,expected] of cases){check(api.touchDestination(s,{dataset:yes},root)===(expected??s),'correct destination');check(api.touchDestination(s,{dataset:no},root)===null,'wrong destination');s.disabled=true;check(api.touchDestination(s,{dataset:yes},root)===null,'disabled');s.disabled=false;}
  civic.disabled=true;check(api.touchDestination(btn({civicToken:'pool-1'}),{dataset:{civicDrop:'school'}},root)===null,'disabled recipient');

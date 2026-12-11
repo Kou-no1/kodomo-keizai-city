@@ -1,6 +1,6 @@
 // RC49: progressive touch/pen drag on a grip, preserving native tap and mouse drag.
-const SOURCE_SELECTOR=".market-pick-add,.shop-supply-item,[data-bank-token],[data-civic-token],[data-cargo-source],[data-city-source],[data-trade-source]";
-const DROP_SELECTOR="[data-market-drop],[data-shop-drop],[data-bank-drop],[data-civic-drop],[data-cargo-drop],[data-city-drop],[data-trade-drop]";
+const SOURCE_SELECTOR=".market-pick-add,.shop-supply-item,[data-bank-token],[data-civic-token],[data-cargo-source],[data-city-source],[data-trade-source],[data-story-source]";
+const DROP_SELECTOR="[data-market-drop],[data-shop-drop],[data-bank-drop],[data-civic-drop],[data-cargo-drop],[data-city-drop],[data-trade-drop],[data-story-drop]";
 const TOKEN_SELECTOR="[data-bank-token],[data-civic-token]";
 const sessions=new WeakMap();
 export function touchDestination(source,drop,root){
@@ -14,6 +14,7 @@ export function touchDestination(source,drop,root){
  else if(s.cargoSource){if(d.cargoDrop==='order')button=source;}
  else if(s.citySource){const target=s.citySource.startsWith('cycle-')?s.citySource:s.key==='stock'?'stock':s.key==='buy'?'buy':null;if(target&&d.cityDrop===target)button=source;}
  else if(s.tradeSource){if(d.tradeDrop===s.tradeSource)button=source;}
+ else if(s.storySource){if(({unopened:'notebook',desk:'board',board:'desk'})[s.storySource]===d.storyDrop)button=source;}
  return button&&!button.disabled&&typeof button.click==='function'?button:null;
 }
 export function dragMoved(start,x,y){return Math.hypot(x-start.x,y-start.y)>=9;}
@@ -47,7 +48,7 @@ export function attachTouchObjects(root,win=window){
     const pic=a.source.querySelector('img');
     if(pic&&!pic.hidden&&pic.getAttribute('src')){const image=doc.createElement('img');image.src=pic.getAttribute('src');image.alt='';ghost.append(image);}
     else if(a.source.querySelector('.trade-crate'))ghost.append(a.source.querySelector('.trade-crate').cloneNode(true));
-    else ghost.textContent=a.source.dataset.bankToken?Math.abs(Number(a.source.dataset.by))+' C':a.source.dataset.civicToken?'4 C':'＋1';
+    else ghost.textContent=a.source.dataset.bankToken?Math.abs(Number(a.source.dataset.by))+' C':a.source.dataset.civicToken?'4 C':a.source.dataset.storySource?'資料':'＋1';
     doc.body.append(ghost);a.ghost=ghost;
    }
    e.preventDefault();a.ghost.style.left=e.clientX+'px';a.ghost.style.top=e.clientY+'px';

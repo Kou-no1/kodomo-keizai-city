@@ -170,6 +170,37 @@ def run(profile):
             click_action("story-visit", '[data-id="cost"]')
             equal(state()["story"]["draft"]["seen"], ["cost"], "story evidence")
             screen("10-story")
+            for ident in ["shelf", "weather", "hours"]:
+                click_action("story-visit", f'[data-id="{ident}"]')
+            equal(page.locator("[data-story-doc]").count(), 4, "collected documents")
+            click_action("story-advance")
+            click_action("story-hypothesis", '[data-id="1"]')
+            click_action("story-select", '[data-id="cost"]')
+            click_action("story-select", '[data-id="weather"]')
+            snapshot = state()["story"]["draft"]
+            click_action("story-advance")
+            assert "もう一度" in loc("#story-feedback").inner_text()
+            equal(state()["story"]["draft"], snapshot, "wrong evidence not accepted")
+            click_action("story-select", '[data-id="weather"]')
+            if not options.get("has_touch"):
+                loc('[data-story-source="desk"][data-id="shelf"]').drag_to(loc('[data-story-drop="board"]'))
+            else:
+                click_action("story-select", '[data-id="shelf"]')
+            equal(state()["story"]["draft"]["selected"], ["cost", "shelf"], "two evidence cards")
+            equal(page.locator('[data-story-source="board"]').count(), 2, "pinned cards")
+            screen("10b-evidence-board")
+            click_action("story-advance")
+            equal(state()["story"]["draft"]["stage"], "compare", "confirmed reasoning")
+            click_action("story-comparison", '[data-id="0"]')
+            click_action("story-advance")
+            equal(state()["story"]["draft"]["stage"], "compare", "incorrect comparison rejected")
+            click_action("story-comparison", '[data-id="2"]')
+            click_action("story-advance")
+            equal(state()["story"]["draft"]["stage"], "reflect", "correct comparison")
+            click_action("story-finish")
+            check_screen("story-result", ".detective-proof")
+            equal(len(state()["story"]["history"]), 1, "investigation saved")
+            screen("10c-story-result")
             enter("trade-menu", "trade-start", "import", ".trade-object-board")
             press(".trade-cargo-source")
             equal(state()["trade"]["draft"]["quantity"], 6, "trade cargo")
@@ -243,7 +274,7 @@ def run(profile):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.53" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.54" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
