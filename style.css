@@ -100,3 +100,19 @@ body[data-learning-grade="p1"] .path-card [data-path-cta],body[data-learning-gra
 
 /* RC24: destructive management remains separate from backup actions. */
 .storage-tools .actions button,.storage-danger button{min-height:48px;white-space:normal;overflow-wrap:anywhere}.storage-danger{margin-top:18px;padding:14px;border:1px solid #b78265;border-radius:12px;background:#fff5e9}.storage-danger button{border:2px solid #8b5038;color:#713f2c;background:#fffdf7}.contrast .storage-danger{border:2px solid #111;background:white;color:#111}.contrast .storage-danger button{border-color:#111;color:#111}
+
+/* Home city cinematic banner: existing precached map is the still fallback. */
+.town-intro.town-banner{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:clamp(220px,30vw,340px);padding:clamp(22px,4vw,42px);background:#204f45}
+.town-banner-media{position:absolute;inset:0;z-index:-2;background:#204f45 url('assets/city-map.webp') center 48%/cover no-repeat}
+.town-banner-media::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#123d34 0%,#123d34ed 27%,#123d34bc 44%,#123d3415 78%)}
+.town-banner-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:0;pointer-events:none}
+.town-banner-video.is-playing{opacity:1}
+.town-banner-copy{position:relative;max-width: min(52%, 550px)}
+.town-banner-copy p{max-width:32em;line-height:1.8}
+.town-intro .town-banner-toggle{position:absolute;bottom:12px;right:12px;min-height:44px;background:#183c38f5;color:#fff;border:2px solid #fff;padding:8px 12px;font-size:.8rem;box-shadow:0 2px 6px #0004}
+.town-banner-toggle[hidden]{display:none}
+.contrast .town-intro.town-banner{background:#000}
+.contrast .town-banner-media{display:none}
+.contrast .town-banner-toggle{display:none}
+@media(max-width:640px){.town-intro.town-banner{min-height:0;padding:0;gap:0;align-items:stretch}.town-banner-media{position:relative;z-index:auto;aspect-ratio:16/9;width:100%}.town-banner-media::after{background:linear-gradient(0deg,#204f45 0%,transparent 35%)}.town-banner-copy{max-width:none;padding:16px}.town-intro .town-banner-toggle{top:8px;right:8px;bottom:auto}.contrast .town-banner-copy{padding:16px}}
+@media print{.town-banner-media,.town-banner-toggle{display:none!important}.town-intro.town-banner{min-height:0;background:white;color:black;border:1px solid black;padding:12px}.town-banner-copy{max-width:none}.town-banner-copy p,.town-banner-copy .eyebrow{color:black}}
