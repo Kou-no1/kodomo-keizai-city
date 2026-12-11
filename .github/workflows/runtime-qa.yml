@@ -90,3 +90,14 @@ jobs:
           path: qa-video/
           if-no-files-found: error
           retention-days: 14
+      - name: Build isolated playable review bundle
+        run: python scripts/prepare_tutorial_bundle.py --source qa-video --output qa-playable --mode preview
+      - name: Verify actual video player and fallback
+        run: python tests/tutorial_player_http_qa.py qa-playable
+      - name: Upload playable app preview (not deployment)
+        uses: actions/upload-artifact@v4
+        with:
+          name: guide-playable-preview
+          path: qa-playable/
+          if-no-files-found: error
+          retention-days: 14

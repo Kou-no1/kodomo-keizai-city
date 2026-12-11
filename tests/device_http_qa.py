@@ -700,6 +700,7 @@ def check_profile(pw, url, name):
             assert card.locator('.guide-link').evaluate('(e)=>e.getBoundingClientRect().height>=48')
             check_layout(page,(name,'tutorial',id))
         assert page.locator('#guide-tutorials video').count()==0
+        assert page.locator('.tutorial-play').count()==0
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())')==original
         print(f'PASS: {name} three tutorial transcripts, 17 steps, links and unchanged records.')
         assert not errors, errors

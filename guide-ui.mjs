@@ -1,4 +1,5 @@
 import {GUIDE_PLANS,GUIDE_AUDIENCES,getGuidePlan,guideSelection,guideHref} from './guide-model.mjs';
+import {tutorialMedia} from './tutorial-media.mjs';
 const selected=guideSelection(location.search),nav=document.querySelector('#guide-audiences'),list=document.querySelector('#guide-plans'),detail=document.querySelector('#guide-detail');
 function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 function link(text,href,cls='guide-link'){const a=node('a',text,cls);a.href=href;return a;}
@@ -27,17 +28,36 @@ if(p){
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
+let activePlayer=null;
+function stopPlayer(){
+ if(!activePlayer)return;
+ const {video,box,button}=activePlayer;video.pause();video.removeAttribute('src');video.load();box.replaceChildren();button.hidden=false;activePlayer=null;
+}
+function videoControl(v,details){
+ const wrap=node('div',undefined,'tutorial-player-wrap'),play=node('button','テロップ付き動画を見る','tutorial-play'),box=node('div',undefined,'tutorial-video-box');
+ play.type='button';wrap.append(play,box);
+ play.addEventListener('click',()=>{
+  stopPlayer();box.replaceChildren();play.hidden=true;
+  const video=node('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.setAttribute('aria-label','使い方動画');video.poster=v.poster;video.width=1280;video.height=720;
+  const close=node('button','動画を閉じる','tutorial-close');close.type='button';close.addEventListener('click',()=>{stopPlayer();play.focus();});
+  box.append(video,close);activePlayer={video,box,button:play};
+  video.addEventListener('error',()=>{if(activePlayer?.video!==video)return;stopPlayer();const notice=node('p','動画を再生できません。下の文章で手順を確認できます。','tutorial-error');notice.setAttribute('role','status');box.append(notice);details.open=true;},{once:true});
+  video.src=v.src;
+  video.play().catch(()=>{/* Native controls remain available; decode/network errors use the fallback. */});
+ });
+ return wrap;
+}
 async function tutorials(){
  const list=document.querySelector('#tutorial-list');
  try{
   const response=await fetch(new URL('./tutorial-catalog.json',import.meta.url));if(!response.ok)throw Error('not ready');
-  const data=await response.json();
+  const data=await response.json();let media=null;try{const r=await fetch(new URL('./tutorial-media.json',import.meta.url),{cache:'no-store'});if(r.ok)media=tutorialMedia(data,await r.json());}catch{/* Online-only media; transcript remains available. */}
   list.replaceChildren(...data.map(v=>{
    const card=node('article',undefined,'tutorial-card');card.dataset.tutorial=v.id;
    const img=node('img');img.src='assets/'+v.art;img.alt='';img.width=500;img.height=500;img.loading='lazy';img.addEventListener('error',()=>img.hidden=true,{once:true});
    const copy=node('div',undefined,'tutorial-copy'),seconds=v.steps.reduce((sum,s)=>sum+s.seconds,0),d=node('details'),summary=node('summary','操作手順（'+v.steps.length+'ステップ）');
    const ol=node('ol');for(const s of v.steps)ol.append(node('li',s.caption));d.append(summary,ol);
-   copy.append(node('small',v.audience+' · 動画原稿 '+seconds+'秒'),node('h3',v.title),node('p',v.description),d,link('体験画面を開く →',v.entry));card.append(img,copy);return card;
+   const m=media?.get(v.id);copy.append(node('small',v.audience+' · '+seconds+'秒'),node('h3',v.title),node('p',v.description));if(m){if(m.status==='preview')copy.append(node('p','確認用動画','subtle'));copy.append(videoControl(m,d));}else copy.append(node('p','動画未登録・またはオフライン。操作手順をご利用ください。','subtle'));copy.append(d,link('体験画面を開く →',v.entry));card.append(img,copy);return card;
   }));
  }catch{list.replaceChildren(node('p','手順を読み込めませんでした。上の活動案・共通案内をご利用ください。'));}
 }
