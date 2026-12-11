@@ -78,6 +78,9 @@ def run(profile):
             click_action("market-adjust", '[data-id="bread"][data-by="1"]')
             screen("02-shopping")
             assert loc(".market-play-board").count() == 1
+            assert page.locator(".market-pick-count").count() == 0
+            assert page.locator(".market-phase-cart .market-wallet").count() == 0
+            assert page.locator(".market-basket-piece[data-piece]").count() == 2
             click_action("market-pay")
             click_action("market-payment", '[data-id="20"]')
             assert loc("#change-answer").input_value() == "", "answer must not be prefilled"
@@ -274,7 +277,7 @@ def run(profile):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.54" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.55" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -316,8 +319,29 @@ def run(profile):
                 page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key)).shopping.draft.cart.bread === 1", arg=KEY)
                 equal(state()["shopping"]["draft"]["cart"], {"bread": 1}, "touch drag exactly once")
                 screen("13-touch-drag")
-                # The same real touch event path is used for collecting and pinning evidence.
-                enter("story-menu", "story-start", "bread-price", ".story-unopened")
+                # Keep all post-CDP actions in the same input stream. Verify a genuine
+                # next touch navigates, rather than bypassing it with JS or a reload.
+                original_press = press
+                def cdp_press(selector):
+                    target = loc(selector)
+                    target.wait_for(state="visible")
+                    target.scroll_into_view_if_needed()
+                    box = target.bounding_box()
+                    assert box, selector
+                    xx, yy = box["x"] + box["width"]/2, box["y"] + box["height"]/2
+                    assert 0 <= xx < page.viewport_size["width"] and 0 <= yy < page.viewport_size["height"], (selector, box)
+                    assert target.evaluate("(el,p)=>el.contains(document.elementFromPoint(p.x,p.y))", {"x":xx,"y":yy}), f"obscured tap: {selector}"
+                    event("touchStart", [{"x":xx,"y":yy,"id":1}])
+                    event("touchEnd", [])
+                    # Yield to the real compatibility click and any DOM redraw.
+                    page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+                press = cdp_press
+                press('header [data-action="home"]')
+                check_screen("home", "#town-heading")
+                press('[data-town-mode="list"]')
+                press('#main [data-action="story-menu"]:visible')
+                press('#main [data-action="story-start"][data-id="bread-price"]:visible')
+                check_screen("story", ".story-unopened")
                 def drag_evidence(source_selector, drop_selector):
                     grip = loc(source_selector + ' [data-touch-grip]')
                     grip.wait_for(state="visible")
@@ -339,13 +363,16 @@ def run(profile):
                         event("touchMove", [{"x": x+(tx-x)*step/10, "y": y+(ty-y)*step/10, "id": 2}])
                     event("touchEnd", [])
                 drag_evidence('[data-story-source="unopened"][data-id="hours"]','[data-story-drop="notebook"]')
+                page.wait_for_function("(key)=>JSON.parse(localStorage.getItem(key)).story.draft.seen.includes('hours')",arg=KEY)
                 equal(state()["story"]["draft"]["seen"], ["hours"], "touch evidence collection exactly once")
                 for ident in ["cost","shelf","weather"]:
                     click_action("story-visit", f'[data-id="{ident}"]')
                 click_action("story-advance")
                 drag_evidence('[data-story-source="desk"][data-id="cost"]','[data-story-drop="board"]')
+                page.wait_for_function("(key)=>JSON.parse(localStorage.getItem(key)).story.draft.selected.includes('cost')",arg=KEY)
                 equal(state()["story"]["draft"]["selected"], ["cost"], "touch evidence pin exactly once")
                 screen("13b-touch-evidence")
+                press = original_press
                 touch.close()
             # WebKit's set_offline + reload failed internally in RC49. Use a real closed
             # origin for ALL engines instead of hiding the failure or allowing network.

@@ -1,7 +1,7 @@
-name: RC54 UI, browser and upgrade QA
+name: RC55 UI, browser and upgrade QA
 on:
   push:
-    branches: ['feature/quality-rc54']
+    branches: ['feature/quality-rc55']
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,7 +47,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: rc54-${{ matrix.profile }}-screens
+          name: rc55-${{ matrix.profile }}-screens
           path: qa-device/
           if-no-files-found: ignore
           retention-days: 7

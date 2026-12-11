@@ -32,6 +32,8 @@ export function attachTouchObjects(root,win=window){
  let session=sessions.get(root);
  if(!session){
   const doc=root.ownerDocument;let active=null,blockUntil=0;
+  // A new real pointer gesture, even outside main, must never be suppressed.
+  doc.addEventListener('pointerdown',e=>{if(e.isTrusted)blockUntil=0;},true);
   const clear=()=>{
    const a=active;active=null;if(!a)return;
    a.ghost?.remove();a.drop?.classList.remove('object-drop-active');a.source.classList.remove('touch-object-held');
@@ -56,7 +58,7 @@ export function attachTouchObjects(root,win=window){
    if(a.drop!==next){a.drop?.classList.remove('object-drop-active');a.drop=next;next?.classList.add('object-drop-active');}
   };
   root.addEventListener('pointerdown',e=>{
-   blockUntil=0;if(active||!['touch','pen'].includes(e.pointerType)||e.isPrimary===false)return;
+   if(active||!['touch','pen'].includes(e.pointerType)||e.isPrimary===false)return;
    const source=e.target.closest(SOURCE_SELECTOR);if(!source||source.disabled||!root.contains(source))return;
    const grip=source.matches(TOKEN_SELECTOR)?source:e.target.closest('[data-touch-grip]');
    if(!grip||!source.contains(grip))return;
@@ -67,12 +69,14 @@ export function attachTouchObjects(root,win=window){
   root.addEventListener('pointerup',e=>{
    if(!active||active.id!==e.pointerId)return;
    const a=active,hit=pickDrop(e.clientX,e.clientY),btn=a.moved?touchDestination(a.source,hit,root):null;
-   if(a.moved){e.preventDefault();blockUntil=win.performance.now()+800;}
-   clear();if(btn?.isConnected)btn.click();
+   if(a.moved)blockUntil=win.performance.now()+800;
+   clear();
+   // Let pointerup, implicit capture release and native click finish before rerendering.
+   if(btn)win.setTimeout(()=>{if(btn.isConnected&&!btn.disabled)btn.click();},0);
   },{passive:false});
   root.addEventListener('pointercancel',e=>{if(active?.id===e.pointerId)clear();});
   root.addEventListener('lostpointercapture',e=>{if(active?.id===e.pointerId)clear();});
-  root.addEventListener('click',e=>{if(e.isTrusted&&e.detail!==0&&win.performance.now()<blockUntil){e.preventDefault();e.stopImmediatePropagation();blockUntil=0;}},true);
+  doc.addEventListener('click',e=>{if(e.isTrusted&&e.detail!==0&&win.performance.now()<blockUntil){e.preventDefault();e.stopImmediatePropagation();blockUntil=0;}},true);
   session={clear};sessions.set(root,session);
  }else session.clear();
  for(const source of root.querySelectorAll(SOURCE_SELECTOR)){
