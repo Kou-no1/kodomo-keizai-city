@@ -124,6 +124,10 @@ def run(profile):
             equal(state()["bank"]["draft"]["plan"]["transfer"], 5, "bank deposit")
             press('.bank-coin[data-bank-token^="bank-"][data-by="-5"]')
             equal(state()["bank"]["draft"]["plan"]["transfer"], 0, "bank withdrawal")
+            press('[data-spend-add]')
+            equal(state()["bank"]["draft"]["plan"]["spend"], 4, "physical spending")
+            press('[data-spend-piece="0"]')
+            equal(state()["bank"]["draft"]["plan"]["spend"], 0, "undo spending")
             screen("05-bank")
             enter("mayor-menu", "mayor-start", "everyday", ".civic-board")
             press('[data-civic-add="school"]')
@@ -185,6 +189,42 @@ def run(profile):
                 page.goto(url + filename, wait_until="domcontentloaded")
                 loc(selector).wait_for(state="visible")
                 screen("route-" + filename.split(".")[0])
+            # Independent context for the two advanced bank courses; preserve earlier test drafts.
+            original_page = page
+            advanced = browser.new_context(**options, reduced_motion="reduce", locale="ja-JP", service_workers="block")
+            page = advanced.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(url, wait_until="domcontentloaded")
+            check_screen("home", "#town-heading")
+            enter("bank-menu", "bank-start", "interest", ".bank-choice")
+            click_action("bank-advance")
+            loc('[data-bank-year="0"]').wait_for()
+            snapshot = state()["bank"]["draft"]
+            press('[data-bank-year-action="next"]')
+            loc('[data-bank-year="1"]').wait_for()
+            equal(state()["bank"]["draft"], snapshot, "interest playback does not save")
+            press('[data-bank-year-action="all"]')
+            loc('[data-bank-year="5"]').wait_for()
+            assert "127.61 C" in loc('.bank-year-frame').inner_text()
+            screen("05b-interest")
+            press('[data-bank-year-action="back"]')
+            loc('[data-bank-year="4"]').wait_for()
+            click_action("bank-finish")
+            check_screen("bank-result", ".bank-year-board")
+            assert page.locator('[data-bank-year-action]').count() == 0
+            enter("bank-menu", "bank-start", "loan", ".bank-choice")
+            click_action("bank-advance")
+            loc('[data-bank-year="0"]').wait_for()
+            snapshot = state()["bank"]["draft"]
+            press('[data-bank-year-action="next"]')
+            assert "75.00 C" in loc('.bank-year-frame').inner_text()
+            press('[data-bank-year-action="all"]')
+            loc('[data-bank-year="4"]').wait_for()
+            assert "残っている元金 0.00 C" in loc('.bank-year-frame').inner_text()
+            equal(state()["bank"]["draft"], snapshot, "loan playback does not save")
+            screen("05c-loan")
+            advanced.close()
+            page = original_page
             # Confirm the controller and actual cached entry points, not merely cache names.
             page.goto(url, wait_until="domcontentloaded")
             page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=90000)
@@ -203,7 +243,7 @@ def run(profile):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.52" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.53" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
