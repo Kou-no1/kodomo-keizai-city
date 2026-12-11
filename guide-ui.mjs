@@ -31,16 +31,16 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.s
 let activePlayer=null;
 function stopPlayer(){
  if(!activePlayer)return;
- const {video,box,button}=activePlayer;video.pause();video.removeAttribute('src');video.load();box.replaceChildren();button.hidden=false;activePlayer=null;
+ const {video,box,button,card}=activePlayer;activePlayer=null;video.pause();video.removeAttribute('src');video.load();box.replaceChildren();button.hidden=false;card?.classList.remove('is-playing');
 }
 function videoControl(v,details){
  const wrap=node('div',undefined,'tutorial-player-wrap'),play=node('button','テロップ付き動画を見る','tutorial-play'),box=node('div',undefined,'tutorial-video-box');
  play.type='button';wrap.append(play,box);
  play.addEventListener('click',()=>{
   stopPlayer();box.replaceChildren();play.hidden=true;
-  const video=node('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.setAttribute('aria-label','使い方動画');video.poster=v.poster;video.width=1280;video.height=720;
+  const video=node('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.setAttribute('aria-label','日本語テロップ付き・無音の使い方動画');video.poster=v.poster;video.width=1280;video.height=720;
   const close=node('button','動画を閉じる','tutorial-close');close.type='button';close.addEventListener('click',()=>{stopPlayer();play.focus();});
-  box.append(video,close);activePlayer={video,box,button:play};
+  const card=wrap.closest('.tutorial-card');card?.classList.add('is-playing');box.append(video,close);activePlayer={video,box,button:play,card};
   video.addEventListener('error',()=>{if(activePlayer?.video!==video)return;stopPlayer();const notice=node('p','動画を再生できません。下の文章で手順を確認できます。','tutorial-error');notice.setAttribute('role','status');box.append(notice);details.open=true;},{once:true});
   video.src=v.src;
   video.play().catch(()=>{/* Native controls remain available; decode/network errors use the fallback. */});

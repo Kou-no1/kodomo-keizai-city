@@ -27,6 +27,8 @@ try:
             card.locator('.tutorial-play').click()
             video=card.locator('video');video.wait_for()
             assert video.get_attribute('playsinline') is not None
+            assert card.evaluate("e=>e.classList.contains('is-playing')")
+            assert video.evaluate('(e)=>e.getBoundingClientRect().width')>=280
             if supported:
                 page.wait_for_function("(id)=>{const v=document.querySelector('[data-tutorial=\"'+id+'\"] video');return v&&v.readyState>=1&&Number.isFinite(v.duration)}",arg=id)
                 assert abs(video.evaluate('(e)=>e.duration')-seconds)<0.2
@@ -38,6 +40,11 @@ try:
             assert card.locator('summary').count()==1
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
         assert page.locator('#guide-tutorials video').count()==1
+        assert page.locator('.tutorial-card.is-playing').count()==1
+        page.locator('.tutorial-close').click()
+        assert page.locator('#guide-tutorials video').count()==0
+        assert page.locator('.tutorial-card.is-playing').count()==0
+        assert page.locator('.tutorial-play:visible').count()==3
         assert page.evaluate('()=>Object.keys(localStorage).length')==0
         # A real failed media request must not remove the text instructions.
         page.reload();page.locator('.tutorial-play').first.wait_for()
@@ -45,6 +52,7 @@ try:
         page.locator('[data-tutorial=first-shopping] .tutorial-play').click()
         page.locator('[data-tutorial=first-shopping] .tutorial-error').wait_for()
         assert page.locator('[data-tutorial=first-shopping] details').evaluate('e=>e.open')
+        assert page.locator('.tutorial-card.is-playing').count()==0
         assert not errors,errors
         print('PASS: registered bundle, no eager MP4 request, one player, transcript fallback, unchanged storage; H264 supported:',supported)
         ctx.close();browser.close()

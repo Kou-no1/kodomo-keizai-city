@@ -700,9 +700,9 @@ def check_profile(pw, url, name):
             assert card.locator('.guide-link').evaluate('(e)=>e.getBoundingClientRect().height>=48')
             check_layout(page,(name,'tutorial',id))
         assert page.locator('#guide-tutorials video').count()==0
-        assert page.locator('.tutorial-play').count()==0
+        assert page.locator('.tutorial-play').count()==3
         assert page.evaluate('()=>JSON.stringify(Object.entries(localStorage).sort())')==original
-        print(f'PASS: {name} three tutorial transcripts, 17 steps, links and unchanged records.')
+        print(f'PASS: {name} three registered tutorial buttons, no eager video element, 17 transcript steps and unchanged records.')
         assert not errors, errors
         print(f'PASS: {name} city glossary: 5 illustrations, 18 interactive values, service and carryover tables and unchanged storage.')
         print(f'PASS: {name} bank glossary: 5 illustrations, 20 interactive values, interest schedules, loan breakdown and unchanged storage.')

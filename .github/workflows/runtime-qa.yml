@@ -81,6 +81,8 @@ jobs:
           sudo apt-get install -y ffmpeg fonts-noto-cjk
           python -m pip install Pillow==12.3.0 playwright==1.57.0
           python -m playwright install --with-deps chromium
+      - name: Verify committed reviewed videos and actual playback
+        run: python tests/tutorial_player_http_qa.py .
       - name: Render actual UI tutorial previews
         run: python scripts/render_tutorial_previews.py --output qa-video
       - name: Upload review-only videos and captions
