@@ -78,18 +78,28 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
             assert tab.evaluate('k=>localStorage.getItem(k)',KEY)==saved
         # Verify all new precached bytes before allowing the update to activate.
         expected=[f for f in new_inv['files'] if f['delivery']=='precache']
-        verified=observer.evaluate("""async([key,base,files])=>{
-            const cache=await caches.open(key);
+        waiting_identity=page.evaluate("""async()=>new Promise((resolve,reject)=>{
+            navigator.serviceWorker.getRegistration().then(r=>{
+                const channel=new MessageChannel(),timer=setTimeout(()=>reject(Error('Waiting worker identity timeout')),5000);
+                channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data);};
+                r.waiting.postMessage('S09_CACHE_ID',[channel.port2]);
+            },reject);
+        })""")
+        assert waiting_identity=={'cache':new_key,'scope':base},waiting_identity
+        verified=page.evaluate("""async([key,base,files])=>{
+            if(!(await caches.keys()).includes(key))throw Error('Waiting cache absent: '+key);
+            const cache=await caches.open(key),keys=(await cache.keys()).map(r=>r.url);
             for(const f of files){
-                const r=await cache.match(new URL(f.path,base).href);
-                if(!r||!r.ok)throw Error('Missing new cache resource '+f.path);
+                const url=new URL(f.path,base).href,r=await cache.match(url);
+                if(!r||!r.ok)throw Error('Missing new cache resource '+f.path+'; key count='+keys.length+'; first keys='+JSON.stringify(keys.slice(0,5)));
                 const b=await r.arrayBuffer(),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
-                if(b.byteLength!==f.bytes||hash!==f.sha256)throw Error('Wrong new cache resource '+f.path);
+                if(b.byteLength!==f.bytes||hash!==f.sha256)throw Error('Wrong new cache resource '+f.path+'; bytes='+b.byteLength+'; sha='+hash);
             }
             return files.length;
         }""",[new_key,base,expected])
         assert verified==len(expected)
         print('PASS: both old tabs served old module bytes; waiting cache matches',verified,'new package resources.')
+        print('PASS: waiting controller identity matches exact new release.')
         page.close()
         # One old tab still open: new version must remain waiting.
         assert second.evaluate("async()=> (await navigator.serviceWorker.getRegistration())?.waiting?.state")== 'installed'
