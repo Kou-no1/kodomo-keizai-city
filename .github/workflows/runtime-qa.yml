@@ -43,6 +43,14 @@ jobs:
           node scripts/build-release.mjs --output qa-release
       - name: Verify fresh packaged site independently of upgrade
         run: python tests/release_package_http_qa.py qa-release
+      - name: Upload fresh-install verified trial package (not update-approved)
+        uses: actions/upload-artifact@v4
+        with:
+          name: s09-fresh-install-trial
+          path: qa-release/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
       - name: Verify packaged routes and real RC29-to-current service worker upgrade
         run: python tests/release_upgrade_http_qa.py "$RUNNER_TEMP/s09-rc29" qa-release
       - name: Upload isolated upgrade diagnostics (test data only)

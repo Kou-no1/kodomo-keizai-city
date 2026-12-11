@@ -1,5 +1,5 @@
 """Serve only the allowlisted package; verify RC29->current worker update with isolated learner data."""
-import hashlib, json, os, shutil, sys
+import hashlib, json, os, shutil, sys, time
 from urllib.parse import urlsplit
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -15,6 +15,17 @@ old_inv=json.loads((old/'release-inventory.json').read_text())
 new_inv=json.loads((new/'release-inventory.json').read_text())
 assert old_inv['version']=='1.0.0-rc.29'
 assert new_inv['version']!=old_inv['version']
+
+def wait_evaluated(page,expression,arg=None,timeout=60,label='browser condition'):
+    """Await each JS evaluation, not the truthiness of a Promise in wait_for_function."""
+    deadline=time.monotonic()+timeout
+    last=None
+    while time.monotonic()<deadline:
+        last=page.evaluate(expression,arg)
+        if last is True:
+            return
+        page.wait_for_timeout(100)
+    raise AssertionError(f'Timed out: {label}; last result={last!r}')
 
 server_events=[]
 class Handler(SimpleHTTPRequestHandler):
@@ -92,7 +103,16 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
         assert hashlib.sha256((site/'sw.js').read_bytes()).hexdigest()==next(x['sha256'] for x in new_inv['files'] if x['path']=='sw.js')
         assert hashlib.sha256((site/'core.mjs').read_bytes()).hexdigest()==next(x['sha256'] for x in new_inv['files'] if x['path']=='core.mjs')
         page.evaluate("async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update()}")
-        page.wait_for_function("async()=>{const r=await navigator.serviceWorker.getRegistration();return r?.waiting?.state==='installed'&&r.active?.state==='activated'}",timeout=60000)
+        expected=[f for f in new_inv['files'] if f['delivery']=='precache']
+        # RC33 diagnostics showed an async wait_for_function returned while the worker was
+        # still installing (27 -> 40 -> 64 keys). Await concrete booleans via evaluate.
+        wait_evaluated(page,"""async([scope,key,count])=>{
+            const r=await navigator.serviceWorker.getRegistration(scope),names=await caches.keys();
+            if(r?.waiting?.state!=='installed'||r.installing||r.active?.state!=='activated'||!names.includes(key))return false;
+            const c=await caches.open(key);
+            return (await c.keys()).length===count;
+        }""",[base,new_key,len(expected)+1],label='new worker installed and exact canonical cache complete')
+        snapshot(page,'installation completed before hash verification')
         keys=page.evaluate('()=>caches.keys()')
         assert old_key in keys and new_key in keys and 's09-unrelated-test-cache' in keys
         # A cached import alone cannot prove which worker responds to a new request.
@@ -102,14 +122,18 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
             assert "VERSION = '"+old_inv['version']+"'" in body,body[:200]
             assert tab.evaluate('k=>localStorage.getItem(k)',KEY)==saved
         # Verify all new precached bytes before allowing the update to activate.
-        expected=[f for f in new_inv['files'] if f['delivery']=='precache']
         # An installed waiting worker need not respond to a message before activation.
         # Inspect its canonical cache bytes without requiring a message or opening a new scoped tab.
         snapshot(page,'waiting before hash verification')
         verified=page.evaluate("""async([key,base,files])=>{
             if(!(await caches.keys()).includes(key))throw Error('Waiting cache absent: '+key);
             const cache=await caches.open(key),keys=(await cache.keys()).map(r=>r.url);
-            if(keys.length<files.length)throw Error('Incomplete waiting cache: '+key+'; expected='+files.length+'; actual='+keys.length+'; sample='+JSON.stringify(keys.slice(0,5)));
+            if(keys.length!==files.length+1)throw Error('Wrong waiting cache count: '+key+'; expected='+(files.length+1)+'; actual='+keys.length+'; sample='+JSON.stringify(keys.slice(0,5)));
+            const root=await cache.match(base),index=await cache.match(new URL('index.html',base).href);
+            if(!root?.ok||!index?.ok)throw Error('Root or index missing');
+            const [rootBytes,indexBytes]=await Promise.all([root.arrayBuffer(),index.arrayBuffer()]);
+            const a=new Uint8Array(rootBytes),b=new Uint8Array(indexBytes);
+            if(a.length!==b.length||!a.every((x,i)=>x===b[i]))throw Error('Root and index differ');
             for(const f of files){
                 const url=new URL(f.path,base).href,r=await cache.match(url);
                 if(!r||!r.ok)throw Error('Missing new cache resource '+f.path+'; key count='+keys.length+'; first keys='+JSON.stringify(keys.slice(0,5)));
@@ -124,13 +148,16 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
         page.close()
         # One old tab still open: new version must remain waiting.
         assert second.evaluate("async()=> (await navigator.serviceWorker.getRegistration())?.waiting?.state")== 'installed'
+        assert second.evaluate("async()=> (await fetch('core.mjs?update-check=last-old-tab',{cache:'no-store'})).text()").find("VERSION = '"+old_inv['version']+"'")>=0
+        assert second.evaluate('k=>localStorage.getItem(k)',KEY)==saved
+        snapshot(second,'last old tab still controls its old release')
         second.close()
         # Wait outside scope until activation (including waitUntil cleanup and claim) completes.
         # Opening another scoped tab before this point can attach it to the old worker.
-        observer.wait_for_function("""async([scope,oldKey,newKey])=>{
+        wait_evaluated(observer,"""async([scope,oldKey,newKey])=>{
             const r=await navigator.serviceWorker.getRegistration(scope),k=await caches.keys();
-            return r?.active?.state==='activated'&&!r.waiting&&!r.installing&&!k.includes(oldKey)&&k.includes(newKey)&&k.includes('s09-unrelated-test-cache');
-        }""",arg=[base,old_key,new_key],timeout=60000)
+            return Boolean(r?.active?.state==='activated'&&!r.waiting&&!r.installing&&!k.includes(oldKey)&&k.includes(newKey)&&k.includes('s09-unrelated-test-cache'));
+        }""",[base,old_key,new_key],label='new worker fully activated after closing both old tabs')
         snapshot(observer,'activation completed outside scope')
         observer.close()
         page=observe(ctx.new_page());page.goto(base+'?update-check=new')
@@ -166,7 +193,7 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
             ('review.html?grade=p1','[data-review-action=grade][data-id=p1][aria-pressed=true]'),
             ('research.html?case=fuel','[data-research-action=topic][data-id=fuel][aria-pressed=true]'),
             ('economy-map.html?case=fuel','[data-map-action=topic][data-id=fuel][aria-pressed=true]'),
-            ('mission.html?grade=p6','[data-mission-action=topic][data-id=city][aria-pressed=true]'),
+            ('mission.html?case=city','[data-mission-action=topic][data-id=city][aria-pressed=true]'),
             ('teacher.html?topic=logistics','[data-demo-action=topic][data-id=logistics][aria-pressed=true]'),
             ('guide.html?audience=teacher&plan=class-logistics','#guide-detail[data-plan=class-logistics]')]
         for offline in [False,True]:
@@ -194,6 +221,7 @@ with TemporaryDirectory() as temp,sync_playwright() as pw:
         # Expected online-only media manifest is requested only while online; all HTTP errors are failures.
         assert not failed,failed
         print('PASS: RC29 ->',new_inv['version'],'old worker waits for both tabs; new worker activates; exact learner bytes preserved.')
+        print('PASS: asynchronous lifecycle polls awaited actual booleans, canonical cache includes root and all 129 package files.')
         print('PASS: packaged site 8 pages + 10 worksheet links online/offline, PDF, transcript fallback, no external requests or JS errors.')
     except Exception:
         for tab in ctx.pages:
