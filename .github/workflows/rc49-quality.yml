@@ -1,7 +1,7 @@
-name: RC50 UI and browser QA
+name: RC51 UI, browser and upgrade QA
 on:
   push:
-    branches: ['feature/quality-rc49', 'feature/quality-rc50']
+    branches: ['feature/quality-rc51']
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,7 +47,32 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: rc50-${{ matrix.profile }}-screens
+          name: rc51-${{ matrix.profile }}-screens
           path: qa-device/
           if-no-files-found: ignore
           retention-days: 7
+
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Extract the exact RC36 production source without deploying
+        run: |
+          mkdir -p "$RUNNER_TEMP/s09-rc36"
+          git archive 0e35b32e2e0c0b31721078a1e4804a1785438cda | tar -x -C "$RUNNER_TEMP/s09-rc36"
+      - name: Install browser
+        run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps ${{ matrix.engine }}
+      - name: Verify old-to-new storage and real service-worker transition
+        run: python tests/rc51_upgrade_qa.py ${{ matrix.engine }} "$RUNNER_TEMP/s09-rc36"

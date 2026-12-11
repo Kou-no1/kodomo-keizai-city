@@ -132,6 +132,11 @@ def run(profile):
             enter("cycle-menu", "cycle-start", "normal", ".cycle-object-plan")
             press('.cycle-rice-source[data-key="produce"]')
             equal(state()["cycle"]["draft"]["plan"]["produce"], 7, "cycle production")
+            if not options.get("has_touch"):
+                source = loc('[data-city-source="cycle-buy"]')
+                target = loc('[data-city-drop="cycle-buy"]')
+                source.drag_to(target)
+                equal(state()["cycle"]["draft"]["plan"]["buy"], 5, "native drag cycle purchase")
             snapshot = state()["cycle"]["draft"]
             press('[data-cycle-trace-action="next"]')
             equal(state()["cycle"]["draft"], snapshot, "cycle playback read-only")
@@ -177,7 +182,7 @@ def run(profile):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.50" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.51" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":

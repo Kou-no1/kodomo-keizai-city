@@ -24,6 +24,12 @@ function testFamily(api,family){
  api.attachCityDrag({querySelectorAll(q){return q==='[data-city-source]'?[source]:q==='[data-city-drop]'?[right,wrong]:[];}});
  const values={},dt={types:['application/x-keizai-city-object'],setData(k,v){values[k]=v;},getData(k){return values[k];}},event={dataTransfer:dt,preventDefault(){}};
  listeners.get('source:dragstart')(event);listeners.get('wrong:drop')(event);check(clicks===0,'wrong target blocked');listeners.get('right:drop')(event);check(clicks===1,'single action');listeners.get('right:drop')(event);check(clicks===1,'duplicate blocked');
+ const cycleSource=make('cycle-source',{key:'buy',citySource:'cycle-buy'}),cycleDrop=make('cycle-drop',{cityDrop:'cycle-buy'}),familyDrop=make('family-drop',{cityDrop:'buy'});
+ api.attachCityDrag({querySelectorAll(q){return q==='[data-city-source]'?[cycleSource]:q==='[data-city-drop]'?[cycleDrop,familyDrop]:[];}});
+ listeners.get('cycle-source:dragstart')(event);
+ listeners.get('family-drop:drop')(event);check(clicks===1,'cycle buy cannot drop in family');
+ listeners.get('cycle-drop:drop')(event);check(clicks===2,'cycle buy native drag works');
+ listeners.get('cycle-drop:drop')(event);check(clicks===2,'cycle buy duplicate blocked');
  return {checks,cases};
 }
 console.log(testFamily(api,family));

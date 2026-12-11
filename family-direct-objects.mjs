@@ -16,7 +16,7 @@ export function familyServiceBoard(services,input,r){
 export function attachCityDrag(root){
  const sources=Array.from(root.querySelectorAll('[data-city-source]')),drops=Array.from(root.querySelectorAll('[data-city-drop]'));
  let active=null;
- const kind=el=>el.dataset.key==='buy'?'buy':el.dataset.key==='stock'?'stock':'cycle-'+el.dataset.key;
+ const kind=el=>el.dataset.citySource?.startsWith('cycle-')?el.dataset.citySource:el.dataset.key==='buy'?'buy':el.dataset.key==='stock'?'stock':null;
  for(const source of sources){
   source.addEventListener('dragstart',e=>{if(source.disabled||!e.dataTransfer){e.preventDefault();return;}active=source;e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData('application/x-keizai-city-object',source.dataset.citySource);});
   source.addEventListener('dragend',()=>{active=null;for(const d of drops)d.classList.remove('object-drop-active');});
