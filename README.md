@@ -130,3 +130,5 @@ RC33：待機・有効化済みworkerへのMessageChannel応答を必須条件�
 RC33（951c3a40）の [push CI](https://github.com/Kou-no1/kodomo-keizai-city/actions/runs/48705832398)：Node208/208、通常実HTTP、配信パックの新規インストール（129 SHA、8ページ、10ワーク、PDF、オンライン/オフライン）成功。更新試験では40/129ファイルで不完全と判定したが、診断成果物16482243175ではwaitingなし・installing中で、27→40→48→56→64件と進行し、版付きHTTP応答72件は全200。更新成功ではないが、今回の失敗は構築途中の早期検査と特定。
 
 RC34：非同期wait_for_functionを使った更新待機を、Pythonから各page.evaluateの実際のBoolean結果を待つポーリングに変更。waiting=installed、installingなし、旧版active、正規キャッシュ130キー（129ファイル＋ルート）を同じ判定内で確認し、全129 SHAとルート/インデックスのバイト一致を検証。最後の旧タブと記録も確認。配信範囲外からのactivated待機も同方式。学習機能・SWの版以外の実装は変更しない。新規インストール合格時の試用パックは更新合格を意味しない別名成果物とし、公開候補パックは引き続き更新試験成功を条件とする。結果は対象CI参照。
+
+RC34（04b3456d）の [push CI](https://github.com/Kou-no1/kodomo-keizai-city/actions/runs/48706491750) は全5ジョブ成功。Node208/208、Python6/6、全129初期キャッシュSHA、8ページ10ワーク・PDF、RC29からの更新と保存原本一致を確認。固定成果物16484043023のZIPと141配信ファイルSHAを再照合済み。[検証証跡と試用手順](docs/RC34-VALIDATION.md)。アプリを変更しない記録更新であり、次は実機・教員査読・実配信先の確認・正式公開判断。mainは未変更。
