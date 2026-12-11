@@ -1,0 +1,53 @@
+name: RC49 UI and browser QA
+on:
+  push:
+    branches: ['feature/quality-rc49']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  node-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: All repository model and UI contract tests
+        run: node --test tests/*.test.mjs
+      - name: Check all ES module syntax
+        run: find . -maxdepth 2 -name '*.mjs' -print0 | xargs -0 -n1 node --check
+  browser-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: desktop
+            engine: chromium
+          - profile: android
+            engine: chromium
+          - profile: tablet
+            engine: chromium
+          - profile: webkit
+            engine: webkit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser and dependencies
+        run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps ${{ matrix.engine }}
+      - name: Run isolated HTTP and offline browser checks
+        run: python tests/rc49_browser_qa.py ${{ matrix.profile }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc49-${{ matrix.profile }}-screens
+          path: qa-device/
+          if-no-files-found: ignore
+          retention-days: 7
