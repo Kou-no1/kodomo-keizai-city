@@ -47,7 +47,7 @@ def run(profile):
         def equal(actual, expected, label):
             assert actual == expected, f"{label}: {actual!r} != {expected!r}"
         def check_screen(screen, required):
-            page.wait_for_function("(screen) => document.body.dataset.screen === screen", screen)
+            page.wait_for_function("(screen) => document.body.dataset.screen === screen", arg=screen)
             loc(required).wait_for(state="visible")
         def screen(label):
             width = page.evaluate("({ actual: document.documentElement.scrollWidth, visible: window.innerWidth })")
@@ -195,7 +195,7 @@ def run(profile):
                 for step in range(1, 11):
                     event("touchMove", [{"x": x+(tx-x)*step/10, "y": y+(ty-y)*step/10, "id": 1}])
                 event("touchEnd", [])
-                page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key)).shopping.draft.cart.bread === 1", KEY)
+                page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key)).shopping.draft.cart.bread === 1", arg=KEY)
                 equal(state()["shopping"]["draft"]["cart"], {"bread": 1}, "touch drag exactly once")
                 screen("13-touch-drag")
                 touch.close()
