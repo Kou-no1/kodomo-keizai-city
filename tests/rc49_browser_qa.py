@@ -649,7 +649,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.82" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.83" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -845,6 +845,15 @@ def run(profile, site=ROOT):
             press('[data-local-stop]')
             assert "停止" in loc('[data-local-reading-status]').inner_text()
             screen("23-offline-passport")
+            page.goto(url+"learning-pack.html",wait_until="domcontentloaded")
+            loc('[data-pack-preparing]').wait_for()
+            equal(page.locator('[data-pack-topic]').count(),14,"fourteen public pack topics")
+            assert page.locator('[data-pack-purchase]').count()==0,"no checkout before published URL"
+            press('a[href="learning-pack-sample.html"]')
+            loc('[data-pack-sample-worksheet]').wait_for()
+            equal(page.locator('.pack-print-sheet').count(),3,"free three-page sample")
+            equal(state(),saved,"offline pack never writes primary history")
+            screen("24-offline-pack-sample")
             print(json.dumps({"profile": profile, "passed": completed, "cache_identity": cache_info["cache"]}, ensure_ascii=False))
         except Exception:
             try: page.screenshot(path=str(output / "failure.png"), full_page=True)

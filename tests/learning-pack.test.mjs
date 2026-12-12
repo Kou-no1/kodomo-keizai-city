@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {PRODUCT,PACK_TOPICS,publicNoteUrl} from '../learning-pack-model.mjs';
+import {WORKSHEETS} from '../worksheet-route.mjs';
+assert.equal(PRODUCT.worksheets,14);
+assert.equal(PRODUCT.files.reduce((n,x)=>n+x.pages,0),26);
+assert.equal(PACK_TOPICS.length,14);
+assert.equal(new Set(PACK_TOPICS.map(x=>x[0])).size,14);
+for(const [id,,, ,href] of PACK_TOPICS.slice(0,10))assert(WORKSHEETS.some(x=>x.worksheetId==='S09-'+id&&href==='index.html?worksheet='+x.worksheetId));
+assert.equal(publicNoteUrl(),null);
+const valid='https://note.com/manabitane_jp/n/n123456789abc';
+assert.equal(publicNoteUrl({status:'published',noteUrl:valid}),valid);
+for(const noteUrl of ['','http://note.com/a/n/n123456789abc','https://note.com.evil.invalid/a/n/n123456789abc','https://note.com/a','https://note.com/a/n/n123456789abc?token=secret','https://note.com:8443/a/n/n123456789abc','https://user@note.com/a/n/n123456789abc'])assert.equal(publicNoteUrl({status:'published',noteUrl}),null);
+assert.equal(publicNoteUrl({status:'preparing',noteUrl:valid}),null);
+console.log('14 topics, 26 pages, published article-only purchase gate verified');
