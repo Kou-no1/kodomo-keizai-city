@@ -349,6 +349,7 @@ def run(profile, site=ROOT):
             screen("11c-journey-result")
             page.goto(url,wait_until="domcontentloaded")
             press('a[href="city-lab.html?mode=job"]')
+            loc('[data-job-id="shop"]').wait_for(state="visible")
             equal(page.locator('[data-job-id]').count(),7,"all seven roles")
             press('[data-job-id="shop"]')
             assert loc('[data-job-result]').count()==0
