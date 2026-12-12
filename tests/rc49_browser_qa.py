@@ -847,9 +847,22 @@ def run(profile, site=ROOT):
             assert "停止" in loc('[data-local-reading-status]').inner_text()
             screen("23-offline-passport")
             page.goto(url+"learning-pack.html",wait_until="domcontentloaded")
-            loc('[data-pack-preparing]').wait_for()
+            loc('[data-pack-preparing],[data-pack-purchase]').wait_for()
             equal(page.locator('[data-pack-topic]').count(),14,"fourteen public pack topics")
-            assert page.locator('[data-pack-purchase]').count()==0,"no checkout before published URL"
+            pack_config=page.evaluate("async()=>{const m=await import('./learning-pack-model.mjs');return {status:m.PRODUCT.status,offer:m.purchaseInfo()};}")
+            if pack_config["status"]=="published":
+                offer=pack_config["offer"]
+                assert offer,"published config must pass gate"
+                purchase=loc('[data-pack-purchase]')
+                equal(page.locator('[data-pack-purchase]').count(),1,"published checkout link")
+                equal(purchase.get_attribute("href"),offer["url"],"exact verified note article")
+                equal(purchase.get_attribute("target"),"_blank","external note navigation")
+                assert "noopener" in purchase.get_attribute("rel") and "noreferrer" in purchase.get_attribute("rel")
+                assert f"{offer['price']:,}円" in purchase.inner_text(),"confirmed price displayed"
+            else:
+                assert pack_config["offer"] is None
+                assert page.locator('[data-pack-purchase]').count()==0,"no checkout before verified publication or during pause"
+                assert loc('[data-pack-preparing]').is_visible()
             press('a[href="learning-pack-sample.html"]')
             loc('[data-pack-sample-worksheet]').wait_for()
             equal(page.locator('.pack-print-sheet').count(),3,"free three-page sample")

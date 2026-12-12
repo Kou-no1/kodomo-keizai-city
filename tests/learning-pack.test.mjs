@@ -7,8 +7,12 @@ assert.equal(PRODUCT.files.reduce((n,x)=>n+x.pages,0),26);
 assert.equal(PACK_TOPICS.length,14);
 assert.equal(new Set(PACK_TOPICS.map(x=>x[0])).size,14);
 for(const [id,,, ,href] of PACK_TOPICS.slice(0,10))assert(WORKSHEETS.some(x=>x.worksheetId==='S09-'+id&&href==='index.html?worksheet='+x.worksheetId));
-assert.equal(PRODUCT.price,null);
-assert.equal(purchaseInfo(),null);
+assert(['preparing','published','paused'].includes(PRODUCT.status));
+if(PRODUCT.status==='published')assert(purchaseInfo(),'published state requires validated actual price and review');
+else {
+ assert.equal(purchaseInfo(),null);
+ if(PRODUCT.status==='preparing'){assert.equal(PRODUCT.price,null);assert.equal(PRODUCT.noteUrl,'');assert.equal(PRODUCT.publicationReview,null);}
+}
 const url='https://note.com/'+NOTE_ACCOUNT+'/n/n123456789abc';
 const review={checkedOn:'2026-12-13',articleConfirmed:true,priceConfirmed:true,paidAttachmentConfirmed:true,attachmentRevision:PACK_REVISION};
 const published={status:'published',noteUrl:url,price:980,publicationReview:review};
