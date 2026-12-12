@@ -34,7 +34,7 @@ def run(profile, site=ROOT):
         browser = getattr(pw, engine).launch(headless=True)
         context = browser.new_context(**options, reduced_motion="reduce", locale="ja-JP")
         # Event-only diagnostic ring buffer; no learner information beyond synthetic test IDs.
-        context.add_init_script("""()=>{
+        context.add_init_script("""(() => {
             window.qaGestureTrace=[];
             for(const type of ['pointerdown','pointerup','pointercancel','touchstart','touchend','touchcancel','click']){
                 for(const capture of [true,false]){
@@ -49,7 +49,7 @@ def run(profile, site=ROOT):
                     },capture);
                 }
             }
-        }""")
+        })();""")
         page = context.new_page()
         page.set_default_timeout(10000)
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -105,6 +105,7 @@ def run(profile, site=ROOT):
         try:
             page.goto(url, wait_until="domcontentloaded")
             check_screen("home", "#town-heading")
+            assert page.evaluate("Array.isArray(window.qaGestureTrace)"), "gesture diagnostic not installed"
             screen("01-home")
             enter("market-menu", "market-start", "first", ".market-product-grid")
             click_action("market-adjust", '[data-id="bread"][data-by="1"]')
@@ -507,7 +508,7 @@ def run(profile, site=ROOT):
             screen("11j-learning-passport")
             # Browser mocks check the speech contract, not real hardware audio quality.
             speech_context=browser.new_context(**options,reduced_motion="reduce",locale="ja-JP",service_workers="block")
-            speech_context.add_init_script("""()=>{
+            speech_context.add_init_script("""(() => {
               const calls=[];let local=false;
               Object.defineProperty(window,'qaSpeech',{value:{calls,setLocal(v){local=v;}}});
               Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
@@ -516,31 +517,38 @@ def run(profile, site=ROOT):
                 speak:u=>calls.push({kind:'speak',text:u.text,local:u.voice.localService,lang:u.lang})
               }});
               Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class{constructor(text){this.text=text;}}});
-            }""")
+            })();""")
             main_page=page
             page=speech_context.new_page()
             page.on("pageerror",lambda e: errors.append(str(e)))
             for name,entry,ready,transition in [
                 ("journey","city-journey.html",'[data-journey-scenario="normal"]','[data-journey-scenario="normal"]'),
                 ("job","city-lab.html?mode=job",'[data-job-id="shop"]','[data-job-id="shop"]'),
+                ("event","city-lab.html?mode=event",'[data-event-id="transport"]','[data-event-id="transport"]'),
                 ("free","city-free.html",'[data-free-scenario="normal"]','[data-free-scenario="normal"]'),
                 ("story","learning-stories.html?grade=p1",'[data-learning-chapter]','[data-learning-answer="6"]'),
                 ("passport","passport.html",'[data-passport-id="market"]','[data-passport-filter="open"]'),
             ]:
                 page.goto(url+entry,wait_until="domcontentloaded")
                 loc(ready).wait_for()
+                assert page.evaluate("Array.isArray(window.qaSpeech?.calls)"), "speech test fixture not initialized: "+name
+                assert page.evaluate("window.speechSynthesis.getVoices().every(v=>!v.localService)")
                 press('[data-local-read]')
                 assert "日本語音声" in loc('[data-local-reading-status]').inner_text()
-                assert not page.evaluate("qaSpeech.calls.some(c=>c.kind==='speak')")
-                page.evaluate("qaSpeech.setLocal(true)")
+                assert not page.evaluate("window.qaSpeech.calls.some(c=>c.kind==='speak')")
+                page.evaluate("window.qaSpeech.setLocal(true)")
                 press('[data-local-read]')
-                spoken=page.evaluate("qaSpeech.calls.filter(c=>c.kind==='speak').at(-1)")
+                spoken=page.evaluate("window.qaSpeech.calls.filter(c=>c.kind==='speak').at(-1)")
                 assert spoken["local"] and spoken["lang"]=="ja-JP" and spoken["text"]
+                assert "読み上げています" in loc('[data-local-reading-status]').inner_text()
                 press('[data-local-stop]')
                 assert "停止" in loc('[data-local-reading-status]').inner_text()
+                equal(page.evaluate("window.qaSpeech.calls.at(-1).kind"),"cancel","explicit stop "+name)
                 press('[data-local-read]')
+                equal(page.evaluate("window.qaSpeech.calls.at(-1).kind"),"speak","speech restarted "+name)
                 press(transition)
-                equal(page.evaluate("qaSpeech.calls.at(-1).kind"),"cancel","speech stops on redraw "+name)
+                equal(page.evaluate("window.qaSpeech.calls.at(-1).kind"),"cancel","speech stops on redraw "+name)
+                assert loc('[data-local-reading-status]').inner_text()=="", "stale status after redraw: "+name
                 screen("11k-reading-"+name)
             speech_context.close()
             page=main_page
@@ -641,7 +649,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.80" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.81" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
