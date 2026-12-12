@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {tutorialMedia} from '../tutorial-media.mjs';
+const json=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
+const catalog=json('tutorial-catalog.json'),manifest=json('tutorial-media.json');
+assert.equal(catalog.length,3);
+assert.equal(tutorialMedia(catalog,manifest).size,0,'outdated videos must not be presented as current');
+const ready=catalog.map(x=>({...x,media:{status:'approved'}}));
+assert.equal(tutorialMedia(ready,manifest).size,3,'approved media remains compatible');
+const partial=ready.map((x,i)=>i===0?{...x,media:{status:'needs-review'}}:x);
+assert.equal(tutorialMedia(partial,manifest).size,2);
+assert.equal(tutorialMedia(ready,{...manifest,videos:manifest.videos.slice(1)}),null);
+assert(catalog[0].steps.some(x=>x.caption.includes('おつりトレーに10C')));
+assert(catalog[0].steps.some(x=>x.caption.includes('イラストを押して')));
+console.log('Current tutorial text and release-specific media policy verified');

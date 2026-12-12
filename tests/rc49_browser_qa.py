@@ -228,6 +228,38 @@ def run(profile):
                 page.goto(url + filename, wait_until="domcontentloaded")
                 loc(selector).wait_for(state="visible")
                 screen("route-" + filename.split(".")[0])
+            # The teacher and parent routes must remain usable without writing learner records.
+            saved_before_guides = state()
+            page.goto(url+"guide.html?audience=teacher&plan=class-logistics",wait_until="domcontentloaded")
+            loc('#guide-detail[data-plan="class-logistics"]').wait_for(state="visible")
+            loc('[data-tutorial="first-shopping"]').wait_for(state="visible")
+            equal(page.locator(".tutorial-card").count(),3,"three current tutorials")
+            equal(page.locator(".tutorial-play").count(),0,"old videos held for review")
+            loc('[data-tutorial="first-shopping"] summary').click()
+            assert "おつりトレーに10C" in loc('[data-tutorial="first-shopping"]').inner_text()
+            equal(state(),saved_before_guides,"guide read-only")
+            screen("route-guide")
+            page.goto(url+"teacher.html?topic=logistics",wait_until="domcontentloaded")
+            loc('[data-demo-action="topic"][data-id="logistics"][aria-pressed="true"]').wait_for()
+            assert loc("#demo-reveal-content").is_hidden()
+            press('[data-demo-action="reveal"]')
+            loc(".demo-difference").wait_for(state="visible")
+            rows=page.locator(".demo-difference tbody tr").evaluate_all("""rows=>rows.map(r=>({before:Number(r.dataset.before),after:Number(r.dataset.after),delta:Number(r.dataset.delta)}))""")
+            assert rows and all(abs(row["after"]-row["before"]-row["delta"])<0.000001 for row in rows)
+            press("#big")
+            assert loc("#big").get_attribute("aria-pressed")=="true"
+            press("#demo-contrast")
+            assert loc("#demo-contrast").get_attribute("aria-pressed")=="true"
+            press("#demo-ruby")
+            assert loc("#demo-ruby").get_attribute("aria-pressed")=="true"
+            equal(state(),saved_before_guides,"teacher demo read-only")
+            screen("route-teacher")
+            for number in range(1,11):
+                wid=f"S09-W{number:02}"
+                page.goto(url+"index.html?worksheet="+wid,wait_until="domcontentloaded")
+                loc(f'[data-worksheet-id="{wid}"] [data-worksheet-cta]').wait_for(state="visible")
+                equal(state(),saved_before_guides,"worksheet route "+wid+" read-only")
+            screen("route-worksheet")
             # Independent context for the two advanced bank courses; preserve earlier test drafts.
             original_page = page
             advanced = browser.new_context(**options, reduced_motion="reduce", locale="ja-JP", service_workers="block")
@@ -282,7 +314,7 @@ def run(profile):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.56" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.57" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -419,6 +451,16 @@ def run(profile):
             page.goto(url + "glossary.html", wait_until="domcontentloaded")
             loc(".word-card").wait_for(state="visible")
             screen("16-offline-glossary")
+            page.goto(url+"guide.html",wait_until="domcontentloaded")
+            loc('[data-tutorial="first-shopping"]').wait_for(state="visible")
+            equal(page.locator(".tutorial-play").count(),0,"offline guide")
+            equal(state(),saved,"offline guide read-only")
+            screen("17-offline-guide")
+            page.goto(url+"teacher.html?topic=logistics",wait_until="domcontentloaded")
+            press('[data-demo-action="reveal"]')
+            loc(".demo-difference").wait_for(state="visible")
+            equal(state(),saved,"offline demo read-only")
+            screen("18-offline-teacher")
             print(json.dumps({"profile": profile, "passed": completed, "cache_identity": cache_info["cache"]}, ensure_ascii=False))
         except Exception:
             try: page.screenshot(path=str(output / "failure.png"), full_page=True)
