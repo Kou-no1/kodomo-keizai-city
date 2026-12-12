@@ -1,7 +1,7 @@
-name: RC66 release archive and gesture QA
+name: RC68 release archive and gesture QA
 on:
   push:
-    branches: ['feature/quality-rc66-city-experience']
+    branches: ['feature/quality-rc68-city-journey']
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,7 +47,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: rc66-${{ matrix.profile }}-screens
+          name: rc68-${{ matrix.profile }}-screens
           path: qa-device/
           if-no-files-found: ignore
           retention-days: 7
@@ -100,7 +100,7 @@ jobs:
           python tests/rc49_browser_qa.py webkit --site candidate/extracted
       - uses: actions/upload-artifact@v4
         with:
-          name: rc66-verified-candidate
+          name: rc68-verified-candidate
           path: |
             candidate/*.zip
             candidate/inventory.json
@@ -132,7 +132,7 @@ jobs:
         run: python tests/rc65_tutorial_preview.py qa-preview-site
       - uses: actions/upload-artifact@v4
         with:
-          name: rc66-tutorial-review-only-not-for-deployment
+          name: rc68-tutorial-review-only-not-for-deployment
           path: |
             qa-preview-site/
             qa-tutorial-review/

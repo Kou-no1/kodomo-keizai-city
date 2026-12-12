@@ -307,6 +307,46 @@ def run(profile, site=ROOT):
             press('[data-trade-send="import"]')
             equal(state()["trade"]["draft"], snapshot, "trade playback read-only")
             screen("11-trade")
+            saved_before_journey = state()
+            press('header [data-action="home"]')
+            press('a[href="city-journey.html"]')
+            loc('[data-journey-scenario="harvest"]').wait_for(state="visible")
+            press('[data-journey-scenario="harvest"]')
+            for role, choices in [
+                ("farm", [("produce", 8)]),
+                ("factory", [("process", 8)]),
+                ("carrier", [("order", 8)]),
+                ("shop", [("price", 5)]),
+                ("home", [("buy", 6)]),
+                ("city", [("tax", 20), ("service", 8)]),
+                ("bank", [("deposit", 10)]),
+            ]:
+                loc(f'[data-journey-role="{role}"]').wait_for(state="visible")
+                assert not loc('[data-journey-next]').is_enabled(), "must choose every field before advancing"
+                for field, value in choices:
+                    press(f'[data-journey-field="{field}"][data-journey-value="{value}"]')
+                if role == "farm":
+                    equal(loc('[data-journey-metric="produced"]').get_attribute("data-value"), "3", "harvest cap")
+                if role == "factory":
+                    equal(loc('[data-journey-metric="processed"]').get_attribute("data-value"), "3", "previous stage supply")
+                if role == "home":
+                    equal(loc('[data-journey-metric="bought"]').get_attribute("data-value"), "5", "household budget bound")
+                if role == "city":
+                    screen("11b-journey-city")
+                press('[data-journey-next]')
+            loc('[data-journey-final]').wait_for(state="visible")
+            equal(loc('[data-journey-final]').get_attribute("data-total"), "300", "shared town total")
+            equal(loc('[data-journey-final]').get_attribute("data-bought"), "5", "shared final purchases")
+            equal(page.locator('[data-balance-place]').count(), 7, "seven accounts in journey")
+            equal(state(), saved_before_journey, "journey leaves existing records intact")
+            press('[data-journey-back]')
+            loc('[data-journey-role="bank"]').wait_for(state="visible")
+            equal(loc('[data-journey-field="deposit"][data-journey-value="10"]').get_attribute("aria-pressed"), "true", "back retains choice")
+            press('[data-journey-field="deposit"][data-journey-value="0"]')
+            press('[data-journey-next]')
+            equal(loc('[data-journey-final]').get_attribute("data-savings"), "0", "edit recalculates final day")
+            equal(state(), saved_before_journey, "edited journey still read-only")
+            screen("11c-journey-result")
             for filename, selector in [
                 ("glossary.html", ".word-card"),
                 ("research.html", ".research-topic-card"),
@@ -403,7 +443,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.66" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.68" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -550,6 +590,14 @@ def run(profile, site=ROOT):
             loc(".demo-difference").wait_for(state="visible")
             equal(state(),saved,"offline demo read-only")
             screen("18-offline-teacher")
+            page.goto(url+"city-journey.html",wait_until="domcontentloaded")
+            press('[data-journey-scenario="normal"]')
+            press('[data-journey-field="produce"][data-journey-value="4"]')
+            equal(loc('[data-journey-metric="produced"]').get_attribute("data-value"), "4", "offline journey")
+            press('[data-journey-next]')
+            loc('[data-journey-role="factory"]').wait_for(state="visible")
+            equal(state(),saved,"offline journey does not write learning records")
+            screen("19-offline-journey")
             print(json.dumps({"profile": profile, "passed": completed, "cache_identity": cache_info["cache"]}, ensure_ascii=False))
         except Exception:
             try: page.screenshot(path=str(output / "failure.png"), full_page=True)
