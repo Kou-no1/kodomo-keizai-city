@@ -1,0 +1,30 @@
+name: RC58 current UI tutorial review
+on:
+  push:
+    branches: ['feature/rc58-tutorial-review']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render-review-videos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install renderer and Chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+          python -m pip install Pillow==12.3.0 playwright==1.57.0
+          python -m playwright install --with-deps chromium
+      - name: Capture the current app and render review-only media
+        run: python scripts/render-tutorial-review.py --output qa-tutorial-review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc58-tutorial-review
+          path: qa-tutorial-review/
+          if-no-files-found: error
+          retention-days: 14
