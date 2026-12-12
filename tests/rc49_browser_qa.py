@@ -387,6 +387,48 @@ def run(profile, site=ROOT):
             equal(loc('[data-event-result]').get_attribute("data-total"),"300","event money conserved")
             equal(state(),saved_before_journey,"events read-only")
             screen("11e-city-event")
+            page.goto(url,wait_until="domcontentloaded")
+            press('a[href="city-free.html"]')
+            press('[data-free-scenario="harvest"]')
+            loc('[data-free-phase="plan"][data-day="1"]').wait_for()
+            press('[data-free-field="produce"][data-free-dir="up"]')
+            equal(loc('[data-free-plan="produce"]').get_attribute("data-value"),"7","free production control")
+            press('[data-free-field="produce"][data-free-dir="up"]')
+            press('[data-free-field="deposit"][data-free-dir="up"]')
+            press('[data-free-confirm]')
+            loc('[data-free-phase="report"][data-day="1"]').wait_for()
+            raw_end=loc('[data-free-stock="raw"]').get_attribute("data-after")
+            equal(raw_end,"2","surplus raw stock")
+            press('[data-free-undo]')
+            loc('[data-free-phase="plan"][data-day="1"]').wait_for()
+            equal(loc('[data-free-plan="produce"]').get_attribute("data-value"),"8","undo retains plan")
+            press('[data-free-confirm]')
+            press('[data-free-next]')
+            loc('[data-free-phase="plan"][data-day="2"]').wait_for()
+            equal(loc('[data-free-stock="raw"]').get_attribute("data-before"),raw_end,"stock carry-over")
+            press('[data-free-confirm]')
+            press('[data-free-next]')
+            loc('[data-free-phase="plan"][data-day="3"]').wait_for()
+            equal(loc('[data-free-news]').get_attribute("data-cap"),"3","day three event")
+            equal(loc('[data-free-flow-row="produce"]').get_attribute("data-actual"),"3","production capped")
+            assert "生産上限" in loc('[data-free-flow-row="produce"]').inner_text()
+            press('#free-ruby')
+            assert page.locator('ruby[data-reading-ruby]').count()>0
+            press('#free-contrast')
+            equal(loc('#free-contrast').get_attribute("aria-pressed"),"true","free contrast")
+            screen("11f-free-city-plan")
+            for n in range(3,6):
+                loc(f'[data-free-phase="plan"][data-day="{n}"]').wait_for()
+                press('[data-free-confirm]')
+                loc(f'[data-free-phase="report"][data-day="{n}"]').wait_for()
+                equal(loc('[data-free-outcome]').get_attribute("data-total"),"300","daily money conserved")
+                press('[data-free-next]')
+            loc('[data-free-phase="final"]').wait_for()
+            equal(page.locator('[data-free-history]').count(),5,"five committed days")
+            equal(page.locator('[data-free-compare]').count(),3,"same plan scenario comparisons")
+            equal(loc('[data-free-phase="final"]').get_attribute("data-total"),"300","final money conserved")
+            equal(state(),saved_before_journey,"free town read-only")
+            screen("11g-free-city-final")
             for filename, selector in [
                 ("glossary.html", ".word-card"),
                 ("research.html", ".research-topic-card"),
@@ -483,7 +525,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.70" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.72" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -646,6 +688,15 @@ def run(profile, site=ROOT):
             equal(loc('[data-event-result]').get_attribute("data-total"),"300","offline event money conserved")
             equal(state(),saved,"offline event read-only")
             screen("20-offline-event")
+            page.goto(url+"city-free.html",wait_until="domcontentloaded")
+            press('[data-free-scenario="normal"]')
+            press('[data-free-field="produce"][data-free-dir="down"]')
+            equal(loc('[data-free-plan="produce"]').get_attribute("data-value"),"5","offline free control")
+            press('[data-free-confirm]')
+            loc('[data-free-phase="report"]').wait_for()
+            equal(loc('[data-free-outcome]').get_attribute("data-total"),"300","offline free city conserved")
+            equal(state(),saved,"offline free city read-only")
+            screen("21-offline-free-city")
             print(json.dumps({"profile": profile, "passed": completed, "cache_identity": cache_info["cache"]}, ensure_ascii=False))
         except Exception:
             try: page.screenshot(path=str(output / "failure.png"), full_page=True)
