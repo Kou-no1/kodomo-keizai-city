@@ -33,6 +33,23 @@ def run(profile, site=ROOT):
     with sync_playwright() as pw:
         browser = getattr(pw, engine).launch(headless=True)
         context = browser.new_context(**options, reduced_motion="reduce", locale="ja-JP")
+        # Event-only diagnostic ring buffer; no learner information beyond synthetic test IDs.
+        context.add_init_script("""()=>{
+            window.qaGestureTrace=[];
+            for(const type of ['pointerdown','pointerup','pointercancel','touchstart','touchend','touchcancel','click']){
+                for(const capture of [true,false]){
+                    window.addEventListener(type,e=>{
+                        const el=e.target?.closest?.('[data-action],[data-touch-grip]');
+                        const log=window.qaGestureTrace;
+                        log.push({type,phase:capture?'capture':'bubble',at:Math.round(performance.now()),
+                            action:el?.dataset.action||null,id:el?.dataset.id||null,
+                            by:el?.dataset.by||null,trusted:e.isTrusted,prevented:e.defaultPrevented,
+                            pointer:e.pointerType||null,screen:document.body?.dataset.screen||null});
+                        if(log.length>100)log.shift();
+                    },capture);
+                }
+            }
+        }""")
         page = context.new_page()
         page.set_default_timeout(10000)
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -48,6 +65,26 @@ def run(profile, site=ROOT):
             return page.evaluate("(key) => JSON.parse(localStorage.getItem(key))", KEY)
         def equal(actual, expected, label):
             assert actual == expected, f"{label}: {actual!r} != {expected!r}"
+        def expect_owned_gesture(path, expected, label):
+            # A grip/coin touch deliberately defers its canonical click until pointerup
+            # completes. Check the actual committed save, not the return time of tap().
+            # No retry tap is allowed; a missed event or extra action still fails.
+            try:
+                page.wait_for_function("""({key,path,expected})=>{
+                    let v=JSON.parse(localStorage.getItem(key));
+                    for(const k of path)v=v?.[k];
+                    return v===expected;
+                }""",arg={"key":KEY,"path":path,"expected":expected},timeout=5000)
+            except Exception:
+                print("OWNED_GESTURE_FAILURE",json.dumps({"label":label,"expected":expected,
+                    "state":state(),"events":page.evaluate("window.qaGestureTrace || []")},ensure_ascii=False),flush=True)
+                raise
+            # Observe beyond the old mobile compatibility-click window: do not accept
+            # a transient correct value followed by a duplicate operation.
+            page.wait_for_timeout(400)
+            v=state()
+            for k in path:v=v[k]
+            equal(v,expected,label+" stable once")
         def check_screen(screen, required):
             page.wait_for_function("(screen) => document.body.dataset.screen === screen", arg=screen)
             loc(required).wait_for(state="visible")
@@ -129,10 +166,12 @@ def run(profile, site=ROOT):
             equal(len(state()["store"]["draft"]["decisions"]), 1, "day committed")
             screen("04-store")
             enter("bank-menu", "bank-start", "account", ".bank-object-board")
-            press('.bank-coin[data-bank-token^="wallet-"][data-by="5"]')
-            equal(state()["bank"]["draft"]["plan"]["transfer"], 5, "bank deposit")
-            press('.bank-coin[data-bank-token^="bank-"][data-by="-5"]')
-            equal(state()["bank"]["draft"]["plan"]["transfer"], 0, "bank withdrawal")
+            # Repeated real taps on owned coins must each commit exactly once.
+            for repeat in range(3):
+                press('.bank-coin[data-bank-token^="wallet-"][data-by="5"]')
+                expect_owned_gesture(["bank","draft","plan","transfer"],5,f"bank deposit {repeat+1}")
+                press('.bank-coin[data-bank-token^="bank-"][data-by="-5"]')
+                expect_owned_gesture(["bank","draft","plan","transfer"],0,f"bank withdrawal {repeat+1}")
             press('[data-spend-add]')
             equal(state()["bank"]["draft"]["plan"]["spend"], 4, "physical spending")
             press('[data-spend-piece="0"]')
@@ -142,7 +181,7 @@ def run(profile, site=ROOT):
             press('[data-civic-add="school"]')
             equal(state()["mayor"]["draft"]["plan"]["allocations"]["school"], 4, "allocation")
             press('[data-civic-token^="school-"]')
-            equal(state()["mayor"]["draft"]["plan"]["allocations"]["school"], 0, "return budget")
+            expect_owned_gesture(["mayor","draft","plan","allocations","school"],0,"return budget")
             screen("06-mayor")
             enter("logistics-menu", "logistics-start", "normal", ".cargo-order-board")
             press(".cargo-order-source")
@@ -315,7 +354,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.57" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.58" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -467,6 +506,10 @@ def run(profile, site=ROOT):
             try: page.screenshot(path=str(output / "failure.png"), full_page=True)
             except Exception: pass
             print(json.dumps({"profile": profile, "completed": completed, "page_errors": errors}, ensure_ascii=False))
+            try:
+                print("FINAL_GESTURE_TRACE",json.dumps(page.evaluate("window.qaGestureTrace || []"),ensure_ascii=False),flush=True)
+            except Exception:
+                pass
             raise
         finally:
             browser.close()

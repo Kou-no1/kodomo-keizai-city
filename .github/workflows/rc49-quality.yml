@@ -1,7 +1,7 @@
-name: RC57 release candidate QA
+name: RC58 release archive and gesture QA
 on:
   push:
-    branches: ['feature/quality-rc57']
+    branches: ['feature/quality-rc58']
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,7 +47,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: rc57-${{ matrix.profile }}-screens
+          name: rc58-${{ matrix.profile }}-screens
           path: qa-device/
           if-no-files-found: ignore
           retention-days: 7
@@ -88,15 +88,19 @@ jobs:
           python-version: '3.12'
       - name: Build allowlisted candidate after all tests pass
         run: python scripts/package-candidate.py --output candidate
-      - name: Install Chromium for exact packaged-site verification
+      - name: Verify and extract the exact ZIP bytes
+        run: python scripts/verify-candidate.py --directory candidate --output candidate/extracted --expected-commit "$GITHUB_SHA"
+      - name: Install browsers for archive verification
         run: |
           python -m pip install playwright==1.57.0
-          python -m playwright install --with-deps chromium
-      - name: Test the exact candidate files over HTTP
-        run: python tests/rc49_browser_qa.py desktop --site candidate/site
+          python -m playwright install --with-deps chromium webkit
+      - name: Test the extracted ZIP on Chromium and WebKit
+        run: |
+          python tests/rc49_browser_qa.py desktop --site candidate/extracted
+          python tests/rc49_browser_qa.py webkit --site candidate/extracted
       - uses: actions/upload-artifact@v4
         with:
-          name: rc57-verified-candidate
+          name: rc58-verified-candidate
           path: |
             candidate/*.zip
             candidate/inventory.json
