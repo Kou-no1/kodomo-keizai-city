@@ -19,6 +19,7 @@ def verify(directory, output, expected_commit=None):
     rows = inv['files']
     files = {row['path']: row for row in rows}
     assert len(files) == len(rows) == inv['site_files'], 'duplicate inventory path'
+    assert 'REVIEW_ONLY.json' not in files, 'review-only site cannot be a candidate'
     assert sum(row['delivery'] == 'precache' for row in rows) == inv['precache_files']
     assert inv['cache_entries'] == inv['precache_files'] + 1
     archive = directory / ('kodomo-keizai-city-' + inv['version'] + '.zip')

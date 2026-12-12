@@ -24,6 +24,7 @@ def package(output):
     paths.remove("")
     offline=set(paths)
     online={"sw.js",".nojekyll","tutorial-media.json","assets/video/home-banner.mp4"}
+    assert not (ROOT/"REVIEW_ONLY.json").exists(), "review-only site is never a release candidate"
     manifest=json.loads((ROOT/"tutorial-media.json").read_text(encoding="utf-8"))
     catalog=json.loads((ROOT/"tutorial-catalog.json").read_text(encoding="utf-8"))
     for row in manifest["videos"]:
@@ -31,7 +32,9 @@ def package(output):
         assert digest(asset)==row["sha256"] and asset.stat().st_size==row["bytes"],row["id"]
         # Keep original files in source; only include reviewed current videos in the package.
         policy=next(v for v in catalog if v["id"]==row["id"]).get("media",{})
-        if policy.get("status")!="needs-review":
+        assert policy.get("status") in ("needs-review","approved"), "preview-only or unknown catalog policy"
+        if policy.get("status")=="approved":
+            assert manifest.get("status")=="reviewed", "only reviewed media can enter a release candidate"
             online.update(row[k] for k in ("src","poster","captions"))
     files=offline|online
     for name in files:

@@ -429,6 +429,39 @@ def run(profile, site=ROOT):
             equal(loc('[data-free-phase="final"]').get_attribute("data-total"),"300","final money conserved")
             equal(state(),saved_before_journey,"free town read-only")
             screen("11g-free-city-final")
+            page.goto(url+"learning-stories.html?grade=p1",wait_until="domcontentloaded")
+            loc('[data-learning-chapter="first-change"]').wait_for()
+            assert not loc('[data-learning-reveal]').is_enabled()
+            assert page.locator('[data-learning-result]').count()==0
+            press('[data-learning-answer="6"]')
+            press('[data-learning-reveal]')
+            equal(loc('[data-learning-result]').get_attribute("data-answer"),"10","canonical change")
+            press('[data-learning-next]')
+            loc('[data-learning-chapter="next-shopping"]').wait_for()
+            press('[data-learning-answer="3"]')
+            press('[data-learning-reveal]')
+            press('[data-learning-next]')
+            loc('[data-learning-summary]').wait_for()
+            equal(page.locator('[data-learning-completed]').count(),2,"two completed chapters")
+            equal(state(),saved_before_journey,"stories read-only")
+            screen("11h-learning-story")
+            page.goto(url+"learning-stories.html?mode=teacher&band=upper",wait_until="domcontentloaded")
+            loc('[data-story-teacher="upper"]').wait_for()
+            equal(sum(int(n) for n in page.locator('[data-lesson-minutes]').evaluate_all("els=>els.map(e=>e.dataset.lessonMinutes)")),45,"lesson time")
+            assert page.locator('[data-teacher-answer]').count()==0
+            press('[data-teacher-answers]')
+            equal(page.locator('[data-teacher-answer]').count(),2,"teacher key")
+            assert "band=upper" in loc('#story-share-url').input_value()
+            page.emulate_media(media="print")
+            assert loc('[data-story-worksheet]').is_visible()
+            assert not loc('[data-teacher-answer]').is_visible(),"answer key must not print"
+            assert not loc('[data-teacher-print]').is_visible()
+            page.emulate_media(media="screen")
+            assert loc('[data-teacher-answer]').is_visible()
+            press('[data-teacher-answers]')
+            assert page.locator('[data-teacher-answer]').count()==0
+            equal(state(),saved_before_journey,"teacher worksheet read-only")
+            screen("11i-teacher-story")
             for filename, selector in [
                 ("glossary.html", ".word-card"),
                 ("research.html", ".research-topic-card"),
@@ -525,7 +558,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.72" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.75" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -697,6 +730,16 @@ def run(profile, site=ROOT):
             equal(loc('[data-free-outcome]').get_attribute("data-total"),"300","offline free city conserved")
             equal(state(),saved,"offline free city read-only")
             screen("21-offline-free-city")
+            page.goto(url+"learning-stories.html?grade=p6",wait_until="domcontentloaded")
+            press('[data-learning-answer="3"]')
+            press('[data-learning-reveal]')
+            equal(loc('[data-learning-result]').get_attribute("data-answer"),"3","offline story")
+            page.goto(url+"learning-stories.html?mode=teacher&band=advanced",wait_until="domcontentloaded")
+            loc('[data-story-teacher="advanced"]').wait_for()
+            press('[data-teacher-answers]')
+            equal(page.locator('[data-teacher-answer]').count(),2,"offline teacher keys")
+            equal(state(),saved,"offline story/teacher read-only")
+            screen("22-offline-learning-story")
             print(json.dumps({"profile": profile, "passed": completed, "cache_identity": cache_info["cache"]}, ensure_ascii=False))
         except Exception:
             try: page.screenshot(path=str(output / "failure.png"), full_page=True)
