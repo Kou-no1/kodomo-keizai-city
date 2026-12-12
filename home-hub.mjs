@@ -34,6 +34,8 @@ export function resumeView(state){
 export function learningHub(grade){
  const g=GRADES.some(x=>x.id===grade)?grade:'free',q=encodeURIComponent(g);
  const cards=[
+  ['jobs','職業・役割体験','まちの仕事チャレンジ','7つの役割で一つの条件を変えて比べる。','interior-store','仕事を体験する →','city-lab.html?mode=job'],
+  ['events','天候・配送の変化','街のイベント研究所','収穫不足や配送障害への対応を比べる。','interior-logistics','街の事件を調べる →','city-lab.html?mode=event'],
   ['journey','7つの仕事をつなぐ','まちの一日チャレンジ','農場から銀行まで、同じ街でお米とお金を動かそう。','city-map','まちの一日を体験する →','city-journey.html'],
   ['worksheet','紙とアプリ','ワークシートから体験する','紙のワーク番号で同じ体験へ。','interior-market','ワークから体験する →',null],
   ['review','確認・復習','学年別ふりかえり','4問で理解を確かめ、ヒントと解説で復習。','glossary/money-overview','ふりかえりを始める →','review.html?grade='+q],

@@ -347,6 +347,45 @@ def run(profile, site=ROOT):
             equal(loc('[data-journey-final]').get_attribute("data-savings"), "0", "edit recalculates final day")
             equal(state(), saved_before_journey, "edited journey still read-only")
             screen("11c-journey-result")
+            page.goto(url,wait_until="domcontentloaded")
+            press('a[href="city-lab.html?mode=job"]')
+            equal(page.locator('[data-job-id]').count(),7,"all seven roles")
+            press('[data-job-id="shop"]')
+            assert loc('[data-job-result]').count()==0
+            press('[data-job-value="5"]')
+            row=loc('[data-lab-comparison="job"] [data-lab-row="price"]')
+            equal(row.get_attribute("data-before"),"8","baseline price")
+            equal(row.get_attribute("data-after"),"5","selected price")
+            equal(loc('[data-job-result]').get_attribute("data-total"),"300","job money conserved")
+            loc('summary:has-text("街全体への影響を見る")').click()
+            row=loc('[data-lab-comparison="job-town"] [data-lab-row="bought"]')
+            equal(row.get_attribute("data-before"),"4","baseline purchase")
+            equal(row.get_attribute("data-after"),"4","chosen purchase")
+            press('#lab-ruby')
+            assert page.locator('ruby[data-reading-ruby]').count()>0
+            press('#lab-contrast')
+            equal(loc('#lab-contrast').get_attribute("aria-pressed"),"true","lab contrast")
+            screen("11d-city-job")
+            equal(state(),saved_before_journey,"jobs read-only")
+            press('[data-lab-tab="event"]')
+            press('[data-event-id="transport"]')
+            assert not loc('[data-event-reveal]').is_enabled()
+            press('[data-event-prediction="same"]')
+            press('[data-event-reveal]')
+            equal(loc('[data-event-impact]').get_attribute("data-answer"),"less","event prediction comparison")
+            row=loc('[data-lab-comparison="event-impact"] [data-lab-row="shipped"]')
+            equal(row.get_attribute("data-before"),"6","normal delivery")
+            equal(row.get_attribute("data-after"),"3","event delivery")
+            press('[data-event-response="order-more"]')
+            row=loc('[data-lab-comparison="event-response"] [data-lab-row="shipped"]')
+            equal(row.get_attribute("data-after"),"3","capacity limits response")
+            press('[data-event-response="lower-price"]')
+            row=loc('[data-lab-comparison="event-response"] [data-lab-row="price"]')
+            equal(row.get_attribute("data-before"),"8","same shock baseline")
+            equal(row.get_attribute("data-after"),"5","new response")
+            equal(loc('[data-event-result]').get_attribute("data-total"),"300","event money conserved")
+            equal(state(),saved_before_journey,"events read-only")
+            screen("11e-city-event")
             for filename, selector in [
                 ("glossary.html", ".word-card"),
                 ("research.html", ".research-topic-card"),
@@ -443,7 +482,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.68" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.70" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -598,6 +637,14 @@ def run(profile, site=ROOT):
             loc('[data-journey-role="factory"]').wait_for(state="visible")
             equal(state(),saved,"offline journey does not write learning records")
             screen("19-offline-journey")
+            page.goto(url+"city-lab.html?mode=event",wait_until="domcontentloaded")
+            press('[data-event-id="harvest"]')
+            press('[data-event-prediction="less"]')
+            press('[data-event-reveal]')
+            press('[data-event-response="produce-more"]')
+            equal(loc('[data-event-result]').get_attribute("data-total"),"300","offline event money conserved")
+            equal(state(),saved,"offline event read-only")
+            screen("20-offline-event")
             print(json.dumps({"profile": profile, "passed": completed, "cache_identity": cache_info["cache"]}, ensure_ascii=False))
         except Exception:
             try: page.screenshot(path=str(output / "failure.png"), full_page=True)
