@@ -30,6 +30,16 @@ def stage(base, media, output, commit):
         assert item['seconds']==sum(s['seconds'] for s in c['steps'])
         assert item['resolution']==[1280,720]
         assert item['frames']>=len(c['steps'])
+        timing=item['step_frame_seconds']
+        assert len(timing)==len(c['steps']) and sum(map(len,timing))==item['frames']
+        assert all(all(type(t) is int and t>=2 for t in durations) and sum(durations)==step['seconds'] for durations,step in zip(timing,c['steps']))
+        if ident=='first-shopping':
+            assert timing[1]==[2,2,2], 'water/bread/basket visibility'
+            assert timing[-1]==[4,2], 'save action needs four visible seconds'
+        if ident=='glossary':
+            assert len(timing[-1])==2,'show switch and result'
+        if ident=='teacher-demo':
+            assert len(timing[2])==2 and len(timing[-1])==2,'show reveal/result and print action'
         paths={k:ident+suffix for k,suffix in [('src','.mp4'),('poster','-poster.png'),('captions','.vtt')]}
         for name in (*paths.values(),ident+'.md'):
             src=media/name

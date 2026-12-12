@@ -649,7 +649,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.81" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.82" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":

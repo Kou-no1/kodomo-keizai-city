@@ -52,6 +52,19 @@ def frame(page,target,caption,title,n,total,out,context=None):
         loc.evaluate("(e)=>e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
     page.evaluate("()=>document.fonts.ready")
     page.wait_for_timeout(150)
+    # Interactive targets must be completely visible, not merely present in the DOM.
+    # Some large explanatory panels are intentionally cropped around their center.
+    bounds=loc.evaluate("""e=>{const r=e.getBoundingClientRect();return {
+        x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height,
+        interactive:e.matches('button,a,input,[role=button]')}}""")
+    if bounds['interactive']:
+        if bounds['y']<4 or bounds['bottom']>SCREEN_H-4:
+            loc.evaluate("(e)=>e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+            bounds=loc.evaluate("""e=>{const r=e.getBoundingClientRect();return {
+                x:r.x,y:r.y,right:r.right,bottom:r.bottom}}""")
+        assert bounds['x']>=0 and bounds['right']<=W and bounds['y']>=0 and bounds['bottom']<=SCREEN_H, (target,bounds)
+    else:
+        assert bounds['right']>0 and bounds['x']<W and bounds['bottom']>0 and bounds['y']<SCREEN_H, (target,bounds)
     # All recorded pages are actual UI. The temporary outline indicates the operation.
     previous=loc.evaluate("(e)=>{let old=e.getAttribute('style');e.style.outline='4px solid #b76c13';e.style.outlineOffset='3px';return old}")
     try:
@@ -107,6 +120,7 @@ def capture(page,video,base,folder):
         click('[data-worksheet-cta]')
         shot('.market-pick-add[data-id=water]')
         click('.market-pick-add[data-id=water]')
+        follow('.market-pick-add[data-id=bread]')
         click('.market-pick-add[data-id=bread]')
         follow('.market-object-basket')
         state=page.evaluate('k=>JSON.parse(localStorage.getItem(k))',KEY)
@@ -119,7 +133,7 @@ def capture(page,video,base,folder):
         click('[data-change-add="10"]')
         assert page.locator('#change-answer').input_value()=='10'
         assert page.locator('[data-change-remove]').count()==1
-        follow('.register-change-tray')
+        follow('#market-change-form button[type=submit]')
         click('#market-change-form button[type=submit]')
         page.locator('[data-action=market-finish]').wait_for()
         d=page.evaluate('k=>JSON.parse(localStorage.getItem(k)).shopping.draft',KEY)
@@ -139,9 +153,10 @@ def capture(page,video,base,folder):
         assert page.locator('.word-comparison-row').evaluate_all('(els)=>els.map(e=>Number(e.dataset.amount))')==[-4,12,17,21]
         follow('.word-comparison-chart')
         shot('.word-comparison-chart')
+        shot('[data-word-action=compare-metric][data-id="0"]')
         click('[data-word-action=compare-metric][data-id="0"]')
         assert page.locator('.word-comparison-row[data-selected=true]').get_attribute('data-amount')=='30'
-        shot('.word-comparison-chart')
+        follow('.word-comparison-chart')
         assert page.evaluate('k=>localStorage.getItem(k)',KEY) is None
     elif video['id']=='teacher-demo':
         shot('.demo-intro')
@@ -151,10 +166,12 @@ def capture(page,video,base,folder):
         shot('[data-demo-action=reveal]')
         click('[data-demo-action=reveal]')
         assert page.locator('.demo-difference tbody tr').evaluate_all('(els)=>els.map(e=>Number(e.dataset.delta))')==[-8,0,8]
+        follow('.demo-results')
         shot('.demo-diff-wrap')
         click('#big');click('#demo-ruby');click('#demo-contrast')
         shot('.demo-header .demo-actions')
         shot('.demo-next')
+        follow('[data-demo-action=print]')
         assert page.evaluate('k=>localStorage.getItem(k)',KEY) is None
     else:
         raise ValueError('Unknown capture sequence')
@@ -164,14 +181,26 @@ def capture(page,video,base,folder):
 def timecode(sec):
     return f'{sec//3600:02}:{sec//60%60:02}:{sec%60:02}.000'
 
+def frame_durations(video_id,index,count,seconds):
+    # Keep the actual button on screen longer than the result for the final save step.
+    # Water -> bread -> basket gets three individually visible screenshots.
+    if count==1:return [seconds]
+    if count==3 and seconds>=6:return [2,2,seconds-4]
+    if count==2:
+        first=4 if video_id=='first-shopping' and index==5 else max(2,seconds//2)
+        assert seconds-first>=2,(video_id,index,seconds)
+        return [first,seconds-first]
+    raise ValueError((video_id,index,count,seconds))
+
 def render(video,timing,out,folder):
     paths=[path for group in timing for path in group]
     concat=folder/'frames.txt'
     lines=[]
-    for group,step in zip(timing,video['steps']):
-        # Show the state before the interaction and then its verified outcome.
-        durations=[step['seconds']] if len(group)==1 else [2,step['seconds']-2]
-        assert len(group)==len(durations) and min(durations)>0
+    step_frames=[]
+    for i,(group,step) in enumerate(zip(timing,video['steps'])):
+        durations=frame_durations(video['id'],i,len(group),step['seconds'])
+        assert len(group)==len(durations) and min(durations)>=2 and sum(durations)==step['seconds']
+        step_frames.append(durations)
         for path,duration in zip(group,durations):
             lines.extend([f"file '{path.name}'",f"duration {duration}"])
     lines.append(f"file '{paths[-1].name}'")
@@ -199,7 +228,7 @@ def render(video,timing,out,folder):
     # Preserve all actual source screenshots for visual approval.
     frame_dir=out/'screens'/stem;frame_dir.mkdir(parents=True)
     for path in paths:shutil.copyfile(path,frame_dir/path.name)
-    return {'id':stem,'seconds':total,'frames':len(paths),'resolution':[W,H],'files':files}
+    return {'id':stem,'seconds':total,'frames':len(paths),'step_frame_seconds':step_frames,'resolution':[W,H],'files':files}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);args=p.parse_args()
