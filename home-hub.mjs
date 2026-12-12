@@ -35,7 +35,7 @@ export function learningHub(grade){
  const g=GRADES.some(x=>x.id===grade)?grade:'free',q=encodeURIComponent(g);
  const cards=[
   ['learning-story','学年別のストーリー','街の学習ストーリー','8つの物語で予想し、数字を確かめる。','city-map','学年別に学ぶ →','learning-stories.html?grade='+q],
-  ['free-city','5日間の自由経営','自由にまちを動かそう','7つの役割を操作し、商品とお金を次の日へ。','city-map','街の自由経営を始める →','city-free.html'],
+  ['free-city','5日間の自由経営','自由にまちを動かそう','7つの役割を操作し、商品とお金を次の日へ。','city-map','自由経営・つづきから →','city-free.html'],
   ['jobs','職業・役割体験','まちの仕事チャレンジ','7つの役割で一つの条件を変えて比べる。','interior-store','仕事を体験する →','city-lab.html?mode=job'],
   ['events','天候・配送の変化','街のイベント研究所','収穫不足や配送障害への対応を比べる。','interior-logistics','街の事件を調べる →','city-lab.html?mode=event'],
   ['journey','7つの仕事をつなぐ','まちの一日チャレンジ','農場から銀行まで、同じ街でお米とお金を動かそう。','city-map','まちの一日を体験する →','city-journey.html'],

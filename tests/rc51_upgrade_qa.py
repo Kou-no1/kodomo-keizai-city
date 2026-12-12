@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 KEY = "manabitane.s09.economy-city.v1"
 OLD = "1.0.0-rc.36"
-NEW = "1.0.0-rc.75"
+NEW = "1.0.0-rc.77"
 SCOPE_PATH = "/city/"
 # This fixture uses the real public RC36 modules, not the candidate's validators.
 FIXTURE = """async (key) => {
@@ -152,8 +152,8 @@ def run(engine, old_root):
                 SwitchingHandler.current=ROOT
                 SwitchingHandler.failed_asset="touch-objects.mjs"
                 p.evaluate("""async()=>{const r=await navigator.serviceWorker.getRegistration();try{await r.update()}catch{}}""")
-                wait_eval(p,"""async()=>{const r=await navigator.serviceWorker.getRegistration();const keys=await caches.keys();return !r.installing&&!r.waiting&&!keys.some(k=>k.includes(':v1.0.0-rc.75-'))}""",label="failed install rollback")
-                assert any(path=="touch-objects.mjs" and "s09-release=1.0.0-rc.75" in query for path,query in SwitchingHandler.requests),"failure was not exercised"
+                wait_eval(p,"""async()=>{const r=await navigator.serviceWorker.getRegistration();const keys=await caches.keys();return !r.installing&&!r.waiting&&!keys.some(k=>k.includes(':v1.0.0-rc.77-'))}""",label="failed install rollback")
+                assert any(path=="touch-objects.mjs" and "s09-release=1.0.0-rc.77" in query for path,query in SwitchingHandler.requests),"failure was not exercised"
                 assert active_version(p,OLD)==old_key and old_key in cache_keys(p)
                 assert raw(p)==seed
                 p.reload(wait_until="domcontentloaded")

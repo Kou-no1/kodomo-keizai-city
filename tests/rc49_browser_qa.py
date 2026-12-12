@@ -399,6 +399,16 @@ def run(profile, site=ROOT):
             loc('[data-free-phase="report"][data-day="1"]').wait_for()
             raw_end=loc('[data-free-stock="raw"]').get_attribute("data-after")
             equal(raw_end,"2","surplus raw stock")
+            FREE_KEY="manabitane.s09.free-city.v1"
+            assert page.evaluate("(k)=>localStorage.getItem(k)",FREE_KEY) is None
+            press('[data-free-save]')
+            saved_free=page.evaluate("(k)=>localStorage.getItem(k)",FREE_KEY)
+            assert json.loads(saved_free)["state"]["phase"]=="report"
+            page.reload(wait_until="domcontentloaded")
+            press('[data-free-resume]')
+            loc('[data-free-phase="report"][data-day="1"]').wait_for()
+            equal(loc('[data-free-stock="raw"]').get_attribute("data-after"),raw_end,"saved report replay")
+            equal(page.evaluate("(k)=>localStorage.getItem(k)",FREE_KEY),saved_free,"resume does not write")
             press('[data-free-undo]')
             loc('[data-free-phase="plan"][data-day="1"]').wait_for()
             equal(loc('[data-free-plan="produce"]').get_attribute("data-value"),"8","undo retains plan")
@@ -429,6 +439,12 @@ def run(profile, site=ROOT):
             equal(loc('[data-free-phase="final"]').get_attribute("data-total"),"300","final money conserved")
             equal(state(),saved_before_journey,"free town read-only")
             screen("11g-free-city-final")
+            # Simulate a changed snapshot in the same document; the guard must catch it even without a storage event.
+            page.evaluate("({k,v})=>localStorage.setItem(k,v)",{"k":FREE_KEY,"v":saved_free+" "})
+            press('[data-free-save]')
+            assert "別のタブ" in loc('[data-free-save-message]').inner_text()
+            equal(page.evaluate("(k)=>localStorage.getItem(k)",FREE_KEY),saved_free+" ","stale slot not overwritten")
+            equal(state(),saved_before_journey,"free save does not write primary key")
             page.goto(url+"learning-stories.html?grade=p1",wait_until="domcontentloaded")
             loc('[data-learning-chapter="first-change"]').wait_for()
             assert not loc('[data-learning-reveal]').is_enabled()
@@ -558,7 +574,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.75" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.77" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -722,6 +738,12 @@ def run(profile, site=ROOT):
             equal(state(),saved,"offline event read-only")
             screen("20-offline-event")
             page.goto(url+"city-free.html",wait_until="domcontentloaded")
+            press('[data-free-resume]')
+            loc('[data-free-phase="report"][data-day="1"]').wait_for()
+            equal(loc('[data-free-stock="raw"]').get_attribute("data-after"),"2","offline saved report")
+            press('[data-free-next]')
+            loc('[data-free-phase="plan"][data-day="2"]').wait_for()
+            page.reload(wait_until="domcontentloaded")
             press('[data-free-scenario="normal"]')
             press('[data-free-field="produce"][data-free-dir="down"]')
             equal(loc('[data-free-plan="produce"]').get_attribute("data-value"),"5","offline free control")
