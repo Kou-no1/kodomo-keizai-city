@@ -76,6 +76,11 @@ def run(profile):
             press('.market-basket-piece[data-id="bread"]')
             equal(state()["shopping"]["draft"]["cart"], {"water": 1}, "basket removal")
             click_action("market-adjust", '[data-id="bread"][data-by="1"]')
+            assert page.evaluate("""()=>Array.from(document.querySelectorAll('.market-pick-add')).every(tile=>{
+                const im=tile.querySelector('.market-product-image img'),label=tile.querySelector('.market-product-label');
+                if(!im||!label||im.hidden)return true;
+                return im.getBoundingClientRect().bottom<=label.getBoundingClientRect().top+1;
+            })"""), "product art overlaps name"
             screen("02-shopping")
             assert loc(".market-play-board").count() == 1
             assert page.locator(".market-pick-count").count() == 0
@@ -277,7 +282,7 @@ def run(profile):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.55" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.56" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -309,6 +314,18 @@ def run(profile):
                 x, y = g["x"] + g["width"]/2, g["y"] + g["height"]/2
                 tx, ty = d["x"] + d["width"]/2, d["y"] + d["height"]/2
                 assert 0 < y < viewport["height"] and 0 < ty < viewport["height"], "touch targets outside viewport"
+                page.evaluate("""()=>{
+                    window.qaTouchEvents=[];
+                    for(const type of ['pointerdown','pointerup','pointercancel','touchstart','touchend','touchcancel','click']){
+                        document.addEventListener(type,e=>{
+                            const target=e.target.closest?.('[data-action],[data-touch-grip],[data-story-drop],[data-market-drop]');
+                            window.qaTouchEvents.push({type,action:target?.dataset.action||null,
+                              target:target?.tagName||e.target.tagName,prevented:e.defaultPrevented,
+                              trusted:e.isTrusted,pointer:e.pointerType||null,screen:document.body.dataset.screen});
+                            if(window.qaTouchEvents.length>80)window.qaTouchEvents.shift();
+                        });
+                    }
+                }""")
                 session = touch.new_cdp_session(page)
                 def event(kind, points):
                     session.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
@@ -337,7 +354,11 @@ def run(profile):
                     page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
                 press = cdp_press
                 press('header [data-action="home"]')
-                check_screen("home", "#town-heading")
+                try:
+                    check_screen("home", "#town-heading")
+                except Exception:
+                    print("TOUCH_TRACE",json.dumps(page.evaluate("window.qaTouchEvents"),ensure_ascii=False),flush=True)
+                    raise
                 press('[data-town-mode="list"]')
                 press('#main [data-action="story-menu"]:visible')
                 press('#main [data-action="story-start"][data-id="bread-price"]:visible')

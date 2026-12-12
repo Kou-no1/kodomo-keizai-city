@@ -62,14 +62,29 @@ export function attachTouchObjects(root,win=window){
    const source=e.target.closest(SOURCE_SELECTOR);if(!source||source.disabled||!root.contains(source))return;
    const grip=source.matches(TOKEN_SELECTOR)?source:e.target.closest('[data-touch-grip]');
    if(!grip||!source.contains(grip))return;
-   active={source,grip,id:e.pointerId,start:{x:e.clientX,y:e.clientY},moved:false,drop:null,ghost:null};
+   active={source,grip,id:e.pointerId,start:{x:e.clientX,y:e.clientY},moved:false,drop:null,ghost:null,ownsTouch:false};
    try{grip.setPointerCapture(e.pointerId);}catch{}
   },true);
+  // Pointer move cancellation alone does not stop Chromium's touch gesture recognizer.
+  // Own native touch only on an active grip/coin. Ordinary taps and scrolling elsewhere
+  // stay native. A grip tap is explicitly dispatched once because touchstart was canceled.
+  root.addEventListener('touchstart',e=>{
+   if(!active||(e.target!==active.grip&&!active.grip.contains?.(e.target)))return;
+   if(e.touches?.length>1){clear();return;}
+   if(e.cancelable){e.preventDefault();active.ownsTouch=true;}
+  },{passive:false});
+  root.addEventListener('touchmove',e=>{
+   if(!active?.ownsTouch)return;
+   if(e.touches?.length>1){clear();return;}
+   if(e.cancelable)e.preventDefault();
+  },{passive:false});
   root.addEventListener('pointermove',update,{passive:false});
   root.addEventListener('pointerup',e=>{
    if(!active||active.id!==e.pointerId)return;
-   const a=active,hit=pickDrop(e.clientX,e.clientY),btn=a.moved?touchDestination(a.source,hit,root):null;
-   if(a.moved)blockUntil=win.performance.now()+800;
+   const a=active,hit=pickDrop(e.clientX,e.clientY);
+   const tapHit=!a.moved&&a.ownsTouch?doc.elementFromPoint(e.clientX,e.clientY):null;
+   const btn=a.moved?touchDestination(a.source,hit,root):a.ownsTouch&&(tapHit===a.source||a.source.contains(tapHit))&&!a.source.disabled?a.source:null;
+   if(a.moved||a.ownsTouch)blockUntil=win.performance.now()+800;
    clear();
    // Let pointerup, implicit capture release and native click finish before rerendering.
    if(btn)win.setTimeout(()=>{if(btn.isConnected&&!btn.disabled)btn.click();},0);
