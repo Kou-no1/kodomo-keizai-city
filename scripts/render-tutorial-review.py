@@ -42,10 +42,14 @@ def wrap(draw,text,f,width):
             line+=ch
     return lines+[line]
 
-def frame(page,target,caption,title,n,total,out):
+def frame(page,target,caption,title,n,total,out,context=None):
     loc=page.locator(target).first
     loc.wait_for(state='visible')
-    loc.evaluate("(e)=>e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+    if context:
+        # Keep the introductory heading and the action in one natural viewport.
+        page.locator(context).first.evaluate("e=>window.scrollTo({top:Math.max(0,window.scrollY+e.getBoundingClientRect().top-16),behavior:'instant'})")
+    else:
+        loc.evaluate("(e)=>e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
     page.evaluate("()=>document.fonts.ready")
     page.wait_for_timeout(150)
     # All recorded pages are actual UI. The temporary outline indicates the operation.
@@ -82,10 +86,10 @@ def capture(page,video,base,folder):
     paths=[]; steps=video['steps'];timing=[]
     # Capture before AND after actual UI events for the most important steps.
     # Each step may contain several genuine browser screenshots; total duration stays fixed.
-    def shot(target):
+    def shot(target,context=None):
         i=len(timing)
         path=folder/f'{len(paths):03}.png'
-        frame(page,target,steps[i]['caption'],video['title'],i+1,len(steps),path)
+        frame(page,target,steps[i]['caption'],video['title'],i+1,len(steps),path,context)
         paths.append(path);timing.append([path])
     def follow(target):
         i=len(timing)-1
@@ -94,8 +98,12 @@ def capture(page,video,base,folder):
         paths.append(path);timing[-1].append(path)
     def click(sel):page.locator(sel).first.click()
     page.goto(base+video['entry'],wait_until='domcontentloaded')
+    # Capture the real ready state. Blocking service workers puts a misleading
+    # "offline preparation failed" message in the actual tutorial UI.
+    page.evaluate("async()=>{await navigator.serviceWorker.register('./sw.js');await navigator.serviceWorker.ready;}")
+    page.wait_for_function("navigator.serviceWorker.controller?.state==='activated'",timeout=30000)
     if video['id']=='first-shopping':
-        shot('[data-worksheet-cta]')
+        shot('[data-worksheet-cta]','.worksheet-guide')
         click('[data-worksheet-cta]')
         shot('.market-pick-add[data-id=water]')
         click('.market-pick-add[data-id=water]')
@@ -121,7 +129,7 @@ def capture(page,video,base,folder):
         assert page.evaluate('k=>JSON.parse(localStorage.getItem(k)).shopping.history.length',KEY)==1
         follow('.result-purchases')
     elif video['id']=='glossary':
-        shot('.word-definition')
+        shot('.word-definition','.word-detail-card')
         shot('[data-word-action=visual][data-id="3"]')
         click('[data-word-action=visual][data-id="3"]')
         assert '-4 C' in page.locator('.word-loss').inner_text()
@@ -214,7 +222,7 @@ def main():
             results=[]
             for video in CATALOG:
                 folder=root/video['id'];folder.mkdir()
-                ctx=browser.new_context(viewport={'width':W,'height':SCREEN_H},device_scale_factor=1,locale='ja-JP',service_workers='block',reduced_motion='reduce')
+                ctx=browser.new_context(viewport={'width':W,'height':SCREEN_H},device_scale_factor=1,locale='ja-JP',service_workers='allow',reduced_motion='reduce')
                 # Never capture personal data from a user's browser or connect to other sites.
                 ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) or r.request.url.startswith('data:') else r.abort())
                 page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
