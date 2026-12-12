@@ -106,3 +106,37 @@ jobs:
             candidate/inventory.json
           if-no-files-found: error
           retention-days: 14
+
+  tutorial-preview:
+    needs: [node-tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install renderer, fonts and browser
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+          python -m pip install Pillow==12.3.0 playwright==1.57.0
+          python -m playwright install --with-deps chromium
+      - name: Capture current screens and generate review-only videos
+        run: python scripts/render-tutorial-review.py --output qa-tutorial-review
+      - name: Build and verify independent base package
+        run: |
+          python scripts/package-candidate.py --output qa-preview-base
+          python scripts/verify-candidate.py --directory qa-preview-base --output qa-preview-base/extracted --expected-commit "$GITHUB_SHA"
+      - name: Integrate exact new files into separate review-only site
+        run: python scripts/stage-tutorial-preview.py --base qa-preview-base/extracted --media qa-tutorial-review --output qa-preview-site --commit "$GITHUB_SHA"
+      - name: Verify preview media, playback controls and transcript fallback
+        run: python tests/rc65_tutorial_preview.py qa-preview-site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc66-tutorial-review-only-not-for-deployment
+          path: |
+            qa-preview-site/
+            qa-tutorial-review/
+          if-no-files-found: error
+          retention-days: 14
