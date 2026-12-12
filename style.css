@@ -336,3 +336,8 @@ body[data-screen$="-result"] .shop-stats strong,body[data-screen$="-result"] .ma
 
 /* RC78 opt-in reflection, shared by new learning modes. */
 .passport-stamp-panel{border:2px solid #8fae99;border-radius:12px;padding:12px;margin:14px 0;background:var(--paper);color:inherit;overflow-wrap:anywhere}.passport-stamp-panel h3{margin:0 0 6px}.passport-stamp-panel button{min-height:48px;margin:5px 0}.passport-stamp-panel a{display:inline-block;padding:8px;font-weight:800;color:inherit;text-decoration:underline}.passport-stamp-status{font-size:.87rem}.contrast .passport-stamp-panel{background:#fff;color:#000;border-color:#000}
+
+/* RC79 consistent local reading controls. */
+.local-reading-access,.local-reading-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.local-reading-tools{max-width:1000px;margin:8px auto 0;padding:8px 12px;box-sizing:border-box;background:var(--paper);border:1px solid var(--line);border-radius:10px}.local-reading-tools button,.local-reading-access button{min-height:44px;touch-action:manipulation}.local-reading-hint,.local-reading-tools [data-local-reading-status]{font-size:.82rem;overflow-wrap:anywhere}.local-reading-tools [data-local-reading-status]:not(:empty){flex:1 1 100%;font-weight:700}.contrast .local-reading-tools{background:#fff;color:#000;border:2px solid #000}
+@media(max-width:640px){.local-reading-tools{margin:8px 12px 0}.local-reading-tools button{flex:1 1 110px}.local-reading-hint{flex:1 1 100%}.journey-page .journey-header{gap:6px}.journey-page .journey-header strong{font-size:.9rem}}
+@media print{.local-reading-tools,.local-reading-access{display:none!important}}

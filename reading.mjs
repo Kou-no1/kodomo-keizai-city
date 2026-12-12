@@ -126,7 +126,22 @@ export const READING_WORDS=Object.freeze({
  "完了": "かんりょう",
  "途中": "とちゅう",
  "保存": "ほぞん",
- "個人情報": "こじんじょうほう"
+ "個人情報": "こじんじょうほう",
+ "職業": "しょくぎょう",
+ "役割": "やくわり",
+ "運送会社": "うんそうがいしゃ",
+ "農家": "のうか",
+ "報酬": "ほうしゅう",
+ "配送上限": "はいそうじょうげん",
+ "生産上限": "せいさんじょうげん",
+ "対応策": "たいおうさく",
+ "混雑": "こんざつ",
+ "制限": "せいげん",
+ "確定": "かくてい",
+ "再開": "さいかい",
+ "原本": "げんぽん",
+ "振り返り": "ふりかえり",
+ "完了記録": "かんりょうきろく"
 });
 export const READING_PROMPTS=Object.freeze({
  "home": "学年を選んで、おすすめの体験を始めよう。街の施設からも自由に選べます。",
@@ -169,7 +184,7 @@ export function readingParts(text){
  return out;
 }
 const EXCLUDE='ruby,rt,rp,textarea,input,select,option,script,style,pre,code,svg,[contenteditable],[hidden],[aria-hidden="true"],.note-text,[data-no-reading],[data-save-warning],.town-pin';
-const TEXT='h1,h2,h3,p,label,.product-tile strong,.market-product-label,.market-need strong,.market-add-caption,.market-checkout,.market-wallet span,.register-change-tray-head strong,.register-change-actions button,.shop-supply-item strong,.shop-shelf-key,.bank-object-hint,.bank-coin-heading h3,.bank-object-arrow strong,.bank-year-head strong,.bank-year-stack-label strong,.bank-year-legend span,.bank-year-metrics span,.bank-year-difference span,.bank-spend-source b,.detective-doc-head strong,.detective-fact span,.detective-folder strong,.detective-select-label,.detective-hypotheses button,.civic-site-add strong,.civic-site-add span,.cargo-order-source strong,.cargo-route-choice strong,.cargo-location-heading strong,.cargo-stage-title strong,.family-object-title strong,.family-service-choice strong,.family-bread-source b,.cycle-plan-heading strong,.cycle-money-choice h3,.cycle-trace-place h4,.cycle-trace-title strong,.cycle-trace-transfer small,.trade-cargo-source b,.trade-tray-title strong,.trade-shipment-place strong,.trade-conversion span,.trade-payment-direction span,.visual-choice strong,.visual-choice small,.word-category-copy strong,.word-copy strong,.word-definition,.word-choices button,.word-step-label,.research-topic-copy strong,.research-facts span,.research-question-tabs button,.research-options button,.research-comparison-card h4,.research-progress-step strong,.map-topic-copy strong,.map-condition-options strong,.map-prediction-options strong,.map-node h4,.map-parent-chip,.map-predict-target strong,.map-final-answer strong,.mission-choice strong,.mission-choice small,.mission-metric-heading h4,.mission-priorities button,.mission-selected strong,.mission-progress strong,.review-fact span,.review-choice-text,.review-summary-head h3,.review-grade-buttons button,.review-progress-head span,.interior-copy strong,.path-card strong,.path-card button,.home-quick-nav button,.resume-card strong,.resume-cta,.learning-hub-copy a,.learning-hub-copy button,.demo-choices button,.demo-metric span,.demo-difference th,.demo-difference caption,.demo-think h2,.demo-next a';
+const TEXT='h1,h2,h3,p,label,.product-tile strong,.market-product-label,.market-need strong,.market-add-caption,.market-checkout,.market-wallet span,.register-change-tray-head strong,.register-change-actions button,.shop-supply-item strong,.shop-shelf-key,.bank-object-hint,.bank-coin-heading h3,.bank-object-arrow strong,.bank-year-head strong,.bank-year-stack-label strong,.bank-year-legend span,.bank-year-metrics span,.bank-year-difference span,.bank-spend-source b,.detective-doc-head strong,.detective-fact span,.detective-folder strong,.detective-select-label,.detective-hypotheses button,.civic-site-add strong,.civic-site-add span,.cargo-order-source strong,.cargo-route-choice strong,.cargo-location-heading strong,.cargo-stage-title strong,.family-object-title strong,.family-service-choice strong,.family-bread-source b,.cycle-plan-heading strong,.cycle-money-choice h3,.cycle-trace-place h4,.cycle-trace-title strong,.cycle-trace-transfer small,.trade-cargo-source b,.trade-tray-title strong,.trade-shipment-place strong,.trade-conversion span,.trade-payment-direction span,.visual-choice strong,.visual-choice small,.word-category-copy strong,.word-copy strong,.word-definition,.word-choices button,.word-step-label,.research-topic-copy strong,.research-facts span,.research-question-tabs button,.research-options button,.research-comparison-card h4,.research-progress-step strong,.map-topic-copy strong,.map-condition-options strong,.map-prediction-options strong,.map-node h4,.map-parent-chip,.map-predict-target strong,.map-final-answer strong,.mission-choice strong,.mission-choice small,.mission-metric-heading h4,.mission-priorities button,.mission-selected strong,.mission-progress strong,.review-fact span,.review-choice-text,.review-summary-head h3,.review-grade-buttons button,.review-progress-head span,.interior-copy strong,.path-card strong,.path-card button,.home-quick-nav button,.resume-card strong,.resume-cta,.learning-hub-copy a,.learning-hub-copy button,.demo-choices button,.demo-metric span,.demo-difference th,.demo-difference caption,.demo-think h2,.demo-next a,.journey-progress li,.journey-scenarios button,.journey-options button,.journey-metrics small,.lab-cards button,.lab-predictions button,.lab-responses button,.lab-comparison-row h3,.free-control h3,.free-control small,.free-flow h3,.free-stock-section h3,.free-metrics small,.story-band-grid button,.story-options button,.story-metrics small,.passport-card h3,.passport-card small,.passport-filter button,.passport-stamp-panel button';
 export function applyFurigana(root,enabled,headingsOnly=false){
  if(!enabled){for(const ruby of root.querySelectorAll('ruby[data-reading-ruby]')){const parent=ruby.parentNode;ruby.replaceWith(ruby.ownerDocument.createTextNode(ruby.firstChild.nodeValue));parent.normalize();}return;}
  const doc=root.ownerDocument,walker=doc.createTreeWalker(root,4),nodes=[];

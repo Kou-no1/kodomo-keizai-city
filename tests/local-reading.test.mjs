@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readingController,READING_STATUS} from '../local-reading.mjs';
+import {readingParts} from '../reading.mjs';
+const remote={lang:'ja-JP',localService:false},en={lang:'en-US',localService:true},ja={lang:'ja-JP',localService:true};
+let voices=[remote,en],spoken=[],cancels=0,notices=[];
+const win={SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},speechSynthesis:{getVoices(){return voices;},cancel(){cancels++;},speak(u){spoken.push(u);}}};
+const c=readingController(win,s=>notices.push(s));
+assert.equal(c.read('説明'),false);assert.equal(notices.at(-1),READING_STATUS.noVoice);assert.equal(spoken.length,0);
+voices.push(ja);assert(c.read('生産の説明'));assert.equal(spoken.at(-1).voice,ja);assert.equal(spoken.at(-1).lang,'ja-JP');assert.equal(spoken.at(-1).rate,.85);
+const old=spoken.at(-1);assert(c.read('次の説明'));old.onend();assert.equal(notices.at(-1),READING_STATUS.speaking);
+spoken.at(-1).onend();assert.equal(notices.at(-1),READING_STATUS.finished);
+assert(c.read('停止する説明'));const stopped=spoken.at(-1);c.stop(true);stopped.onerror({error:'interrupted'});assert.equal(notices.at(-1),READING_STATUS.stopped);
+assert.equal(c.read(''),false);assert.equal(c.read('a'.repeat(1501)),false);assert.equal(notices.at(-1),READING_STATUS.empty);assert(cancels>=6);
+const unsupported=readingController({},s=>notices.push(s));assert(!unsupported.read('説明'));assert.equal(notices.at(-1),READING_STATUS.unsupported);
+win.speechSynthesis.getVoices=()=>{throw Error('unavailable');};assert(!c.read('説明'));assert.equal(notices.at(-1),READING_STATUS.failed);
+assert(readingParts('配送上限').some(x=>x.reading==='はいそうじょうげん'));
+console.log('RC79: local-only speech, cancellation, no remote fallback and error handling');
