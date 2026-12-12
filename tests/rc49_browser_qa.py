@@ -19,9 +19,10 @@ PROFILES = {
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *_): pass
 
-def run(profile):
+def run(profile, site=ROOT):
+    assert (site/'index.html').is_file() and (site/'sw.js').is_file(), site
     engine, options = PROFILES[profile]
-    server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(ROOT)))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(site)))
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     url = f"http://127.0.0.1:{server.server_port}/"
@@ -476,4 +477,6 @@ def run(profile):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("profile", choices=PROFILES)
-    run(parser.parse_args().profile)
+    parser.add_argument("--site",type=Path,default=ROOT)
+    args=parser.parse_args()
+    run(args.profile,args.site.resolve())
