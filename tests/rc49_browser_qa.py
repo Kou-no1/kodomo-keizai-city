@@ -346,6 +346,12 @@ def run(profile, site=ROOT):
             press('[data-journey-next]')
             equal(loc('[data-journey-final]').get_attribute("data-savings"), "0", "edit recalculates final day")
             equal(state(), saved_before_journey, "edited journey still read-only")
+            PASS_KEY="manabitane.s09.passport.v1"
+            assert page.evaluate("(k)=>localStorage.getItem(k)",PASS_KEY) is None
+            press('[data-passport-stamp="journey"]')
+            assert not loc('[data-passport-stamp="journey"]').is_enabled()
+            equal(json.loads(page.evaluate("(k)=>localStorage.getItem(k)",PASS_KEY))["stamps"],["journey"],"explicit journey stamp")
+            equal(state(),saved_before_journey,"stamp preserves primary history")
             screen("11c-journey-result")
             page.goto(url,wait_until="domcontentloaded")
             press('a[href="city-lab.html?mode=job"]')
@@ -353,6 +359,9 @@ def run(profile, site=ROOT):
             equal(page.locator('[data-job-id]').count(),7,"all seven roles")
             press('[data-job-id="shop"]')
             assert loc('[data-job-result]').count()==0
+            assert page.locator('[data-passport-stamp]').count()==0
+            press('[data-job-value="8"]')
+            assert page.locator('[data-passport-stamp]').count()==0,"unchanged plan not an experiment"
             press('[data-job-value="5"]')
             row=loc('[data-lab-comparison="job"] [data-lab-row="price"]')
             equal(row.get_attribute("data-before"),"8","baseline price")
@@ -366,6 +375,7 @@ def run(profile, site=ROOT):
             assert page.locator('ruby[data-reading-ruby]').count()>0
             press('#lab-contrast')
             equal(loc('#lab-contrast').get_attribute("aria-pressed"),"true","lab contrast")
+            press('[data-passport-stamp="job-shop"]')
             screen("11d-city-job")
             equal(state(),saved_before_journey,"jobs read-only")
             press('[data-lab-tab="event"]')
@@ -386,6 +396,7 @@ def run(profile, site=ROOT):
             equal(row.get_attribute("data-after"),"5","new response")
             equal(loc('[data-event-result]').get_attribute("data-total"),"300","event money conserved")
             equal(state(),saved_before_journey,"events read-only")
+            press('[data-passport-stamp="event-transport"]')
             screen("11e-city-event")
             page.goto(url,wait_until="domcontentloaded")
             press('a[href="city-free.html"]')
@@ -438,6 +449,7 @@ def run(profile, site=ROOT):
             equal(page.locator('[data-free-compare]').count(),3,"same plan scenario comparisons")
             equal(loc('[data-free-phase="final"]').get_attribute("data-total"),"300","final money conserved")
             equal(state(),saved_before_journey,"free town read-only")
+            press('[data-passport-stamp="free-city"]')
             screen("11g-free-city-final")
             # Simulate a changed snapshot in the same document; the guard must catch it even without a storage event.
             page.evaluate("({k,v})=>localStorage.setItem(k,v)",{"k":FREE_KEY,"v":saved_free+" "})
@@ -460,6 +472,7 @@ def run(profile, site=ROOT):
             loc('[data-learning-summary]').wait_for()
             equal(page.locator('[data-learning-completed]').count(),2,"two completed chapters")
             equal(state(),saved_before_journey,"stories read-only")
+            press('[data-passport-stamp="story-lower"]')
             screen("11h-learning-story")
             page.goto(url+"learning-stories.html?mode=teacher&band=upper",wait_until="domcontentloaded")
             loc('[data-story-teacher="upper"]').wait_for()
@@ -477,7 +490,21 @@ def run(profile, site=ROOT):
             press('[data-teacher-answers]')
             assert page.locator('[data-teacher-answer]').count()==0
             equal(state(),saved_before_journey,"teacher worksheet read-only")
+            assert page.locator('[data-passport-stamp]').count()==0,"teacher mode not a learner achievement"
             screen("11i-teacher-story")
+            passport_raw=page.evaluate("(k)=>localStorage.getItem(k)",PASS_KEY)
+            assert set(json.loads(passport_raw)["stamps"])=={"journey","job-shop","event-transport","free-city","story-lower"}
+            page.goto(url+"passport.html",wait_until="domcontentloaded")
+            loc('[data-passport-id="market"]').wait_for()
+            equal(page.locator('[data-passport-id]').count(),24,"passport collection")
+            equal(loc('[data-passport-id="market"]').get_attribute("data-passport-state"),"earned","existing shopping history")
+            equal(loc('[data-passport-id="job-shop"]').get_attribute("data-passport-state"),"earned","reflection stamp")
+            equal(loc('[data-passport-id="job-farm"]').get_attribute("data-passport-state"),"open","uncompleted role")
+            press('[data-passport-filter="earned"]')
+            assert page.locator('[data-passport-state="open"]').count()==0
+            equal(page.evaluate("(k)=>localStorage.getItem(k)",PASS_KEY),passport_raw,"collection read-only")
+            equal(state(),saved_before_journey,"collection preserves primary key")
+            screen("11j-learning-passport")
             for filename, selector in [
                 ("glossary.html", ".word-card"),
                 ("research.html", ".research-topic-card"),
@@ -574,7 +601,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.77" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.78" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -762,6 +789,12 @@ def run(profile, site=ROOT):
             equal(page.locator('[data-teacher-answer]').count(),2,"offline teacher keys")
             equal(state(),saved,"offline story/teacher read-only")
             screen("22-offline-learning-story")
+            page.goto(url+"passport.html",wait_until="domcontentloaded")
+            loc('[data-passport-id="job-shop"]').wait_for()
+            equal(loc('[data-passport-id="job-shop"]').get_attribute("data-passport-state"),"earned","offline stamp")
+            equal(page.evaluate("(k)=>localStorage.getItem(k)",PASS_KEY),passport_raw,"offline passport read-only")
+            equal(state(),saved,"offline passport primary records unchanged")
+            screen("23-offline-passport")
             print(json.dumps({"profile": profile, "passed": completed, "cache_identity": cache_info["cache"]}, ensure_ascii=False))
         except Exception:
             try: page.screenshot(path=str(output / "failure.png"), full_page=True)

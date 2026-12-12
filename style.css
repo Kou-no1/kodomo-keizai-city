@@ -333,3 +333,6 @@ body[data-screen$="-result"] .shop-stats strong,body[data-screen$="-result"] .ma
 .contrast .experience-stack>span{background:repeating-linear-gradient(135deg,#000 0 3px,#fff 3px 6px);border-right:2px solid #000}
 .contrast .experience-stack>.civic-stack-left{background:#fff}
 @media(max-width:420px){.experience-card{padding:9px}.cycle-balance-row{grid-template-columns:34px minmax(0,1fr) auto;gap:4px}.cycle-balance-row img{width:34px;height:34px}.cycle-balance-bars{grid-column:2/4;grid-row:2}.cycle-balance-delta{grid-column:3;grid-row:1}.route-outcome{font-size:.76rem}}
+
+/* RC78 opt-in reflection, shared by new learning modes. */
+.passport-stamp-panel{border:2px solid #8fae99;border-radius:12px;padding:12px;margin:14px 0;background:var(--paper);color:inherit;overflow-wrap:anywhere}.passport-stamp-panel h3{margin:0 0 6px}.passport-stamp-panel button{min-height:48px;margin:5px 0}.passport-stamp-panel a{display:inline-block;padding:8px;font-weight:800;color:inherit;text-decoration:underline}.passport-stamp-status{font-size:.87rem}.contrast .passport-stamp-panel{background:#fff;color:#000;border-color:#000}

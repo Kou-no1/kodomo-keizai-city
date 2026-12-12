@@ -34,6 +34,7 @@ export function resumeView(state){
 export function learningHub(grade){
  const g=GRADES.some(x=>x.id===grade)?grade:'free',q=encodeURIComponent(g);
  const cards=[
+  ['passport','体験コレクション','まなびパスポート','体験と自分の振り返りを集める。','city-map','パスポートを見る →','passport.html'],
   ['learning-story','学年別のストーリー','街の学習ストーリー','8つの物語で予想し、数字を確かめる。','city-map','学年別に学ぶ →','learning-stories.html?grade='+q],
   ['free-city','5日間の自由経営','自由にまちを動かそう','7つの役割を操作し、商品とお金を次の日へ。','city-map','自由経営・つづきから →','city-free.html'],
   ['jobs','職業・役割体験','まちの仕事チャレンジ','7つの役割で一つの条件を変えて比べる。','interior-store','仕事を体験する →','city-lab.html?mode=job'],
