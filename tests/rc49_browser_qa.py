@@ -2,6 +2,7 @@
 import argparse
 import functools
 import json
+import re
 import threading
 from pathlib import Path
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -649,7 +650,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.83" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.84" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -853,6 +854,20 @@ def run(profile, site=ROOT):
             loc('[data-pack-sample-worksheet]').wait_for()
             equal(page.locator('.pack-print-sheet').count(),3,"free three-page sample")
             equal(state(),saved,"offline pack never writes primary history")
+            official_w01="https://manabitane.jp/kodomo-keizai-city/index.html?worksheet=S09-W01"
+            assert page.locator('[data-pack-official-link]').count()==2
+            assert page.locator('[data-pack-official-link]').evaluate_all("els=>els.every(e=>e.href===e.getAttribute('href'))")
+            assert all(x==official_w01 for x in page.locator('[data-pack-official-link]').evaluate_all("els=>els.map(e=>e.href)"))
+            qrs=page.locator('img[src="assets/pack-w01-qr.svg"]')
+            assert qrs.count()==2
+            qrs.evaluate_all("async els=>{await Promise.all(els.map(e=>e.decode()));return true;}")
+            assert qrs.evaluate_all("els=>els.every(e=>e.naturalWidth>0)")
+            if profile=="desktop":
+                # Chromium emits actual PDF page dictionaries; count actual pages rather than HTML sections.
+                pdf=page.pdf(path=str(output/"free-sample-print.pdf"),format="A4",prefer_css_page_size=True,print_background=True)
+                assert len(re.findall(rb"/Type\s*/Page\b",pdf))==3,"actual A4 print must be exactly 3 pages"
+                assert official_w01.encode("ascii") in pdf,"official W01 PDF annotation missing"
+            equal(state(),saved,"print and QR preview do not alter primary history")
             screen("24-offline-pack-sample")
             print(json.dumps({"profile": profile, "passed": completed, "cache_identity": cache_info["cache"]}, ensure_ascii=False))
         except Exception:
