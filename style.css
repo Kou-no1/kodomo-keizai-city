@@ -280,3 +280,16 @@ body[data-screen$="-result"] .shop-stats strong,body[data-screen$="-result"] .ma
 
 /* RC57: clearly distinguish current written instructions from outdated media. */
 .tutorial-update-note{margin:6px 0;padding:8px 10px;border-left:3px solid #9b7b43;background:#f7f1e3;font-size:.9rem;line-height:1.55;color:#58482c}.contrast .tutorial-update-note{border-color:#000;background:#fff;color:#000}
+
+/* RC59: comparable prices remain adjacent at every screen width. */
+.market-play-board .market-product-grid.market-compare-shelf{grid-template-columns:minmax(0,1fr);gap:12px}
+.market-compare-group{min-width:0;padding:10px;border:1px solid #b6ab90;border-radius:14px;background:#fffdf7}
+.market-compare-name{font-size:1.05rem;line-height:1.4;margin:0 0 7px!important;color:inherit}
+.market-compare-hint{font-weight:800;margin:0 0 10px;font-size:.94rem}
+.market-compare-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+.market-compare-options .market-pick-add{height:100%;min-height:132px}
+.market-compare-options .market-product-label{font-size:clamp(.78rem,2.8vw,1rem)}
+.market-compare-options .market-price{white-space:nowrap}
+.market-compare-options.market-compare-single .market-pick{grid-column:1}
+.contrast .market-compare-group{background:#fff;color:#000;border:2px solid #000}
+@media(max-width:360px){.market-compare-group{padding:5px}.market-compare-options{gap:5px}.market-compare-options .market-add-caption{font-size:.75rem}}

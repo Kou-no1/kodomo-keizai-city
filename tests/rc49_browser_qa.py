@@ -154,6 +154,32 @@ def run(profile, site=ROOT):
             check_screen("market-result", ".result-purchases")
             equal(len(state()["shopping"]["history"]), 1, "shopping saved")
             screen("03-receipt")
+            enter("market-menu", "market-start", "compare", ".market-compare-shelf")
+            for item, ids in [("notebook", ["notebook-a", "notebook-b"]), ("pencil", ["pencil-a", "pencil-b"])]:
+                group = loc(f'[data-compare-item="{item}"]')
+                buttons = group.locator(".market-pick-add")
+                equal(buttons.count(), 2, "paired stores")
+                equal(buttons.evaluate_all("(els) => els.map(e => e.dataset.id)"), ids, "store identities")
+                a, b = [buttons.nth(i).bounding_box() for i in range(2)]
+                assert a and b and abs(a["y"]-b["y"]) <= 2 and a["x"]+a["width"] <= b["x"]+2, "prices not adjacent"
+            screen("03b-price-comparison")
+            click_action("market-adjust", '[data-id="notebook-a"][data-by="1"]')
+            click_action("market-adjust", '[data-id="notebook-b"][data-by="1"]')
+            equal(state()["shopping"]["draft"]["cart"], {"notebook-a": 1, "notebook-b": 1}, "two stores distinct")
+            press('.market-basket-piece[data-id="notebook-a"]')
+            click_action("market-adjust", '[data-id="pencil-b"][data-by="1"]')
+            click_action("market-adjust", '[data-id="pencil-b"][data-by="1"]')
+            equal(state()["shopping"]["draft"]["cart"], {"notebook-b": 1, "pencil-b": 2}, "comparison chosen cart")
+            assert "19" in loc(".basket-board-heading").inner_text()
+            assert "21 C" in loc(".basket-balance").inner_text()
+            click_action("market-pay")
+            click_action("market-payment", '[data-id="20"]')
+            press('[data-change-add="1"]')
+            press('#market-change-form button[type="submit"]')
+            equal(state()["shopping"]["draft"]["step"], "reflect", "comparison paid")
+            click_action("market-finish")
+            check_screen("market-result", ".result-purchases")
+            equal(len(state()["shopping"]["history"]), 2, "both shopping records preserved")
             assert not loc(".facility-help-fold").is_visible() or not loc(".facility-help-fold").evaluate("(el) => el.open")
             enter("shop-menu", "shop-start", "stationery", ".shop-shelf-grid")
             press(".shop-supply-item")
@@ -354,7 +380,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.58" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.59" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":

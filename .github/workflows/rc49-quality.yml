@@ -1,7 +1,7 @@
-name: RC58 release archive and gesture QA
+name: RC59 release archive and gesture QA
 on:
   push:
-    branches: ['feature/quality-rc58']
+    branches: ['feature/quality-rc59-shopping-compare']
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,7 +47,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: rc58-${{ matrix.profile }}-screens
+          name: rc59-${{ matrix.profile }}-screens
           path: qa-device/
           if-no-files-found: ignore
           retention-days: 7
@@ -100,7 +100,7 @@ jobs:
           python tests/rc49_browser_qa.py webkit --site candidate/extracted
       - uses: actions/upload-artifact@v4
         with:
-          name: rc58-verified-candidate
+          name: rc59-verified-candidate
           path: |
             candidate/*.zip
             candidate/inventory.json

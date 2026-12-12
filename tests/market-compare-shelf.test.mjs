@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {marketVisual} from '../market-visual.mjs';
+import {MARKETS,MARKET_ITEMS,marketDraft,marketCalc,marketAdd,paymentOptions,validateMarketDraft} from '../shopping.mjs';
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const html=(m,d)=>marketVisual({d,m,r:marketCalc(m.id,d.cart),items:MARKET_ITEMS,options:paymentOptions(d),coinSupport:'',escape:esc});
+const m=MARKETS.find(m=>m.id==='compare');
+let d=marketDraft(m.id),initial=JSON.stringify(d);
+let view=html(m,d);
+assert.equal((view.match(/data-compare-item=/g)||[]).length,3);
+for(const [item,ids] of [['notebook',['notebook-a','notebook-b']],['pencil',['pencil-a','pencil-b']],['eraser',['eraser']]]){
+ const group=view.match(new RegExp('data-compare-item="'+item+'"[\\s\\S]*?<\\/section>'))?.[0];
+ assert(group,item);
+ assert.deepEqual([...group.matchAll(/data-action="market-adjust" data-id="([^"]+)"/g)].map(x=>x[1]),ids);
+}
+assert.equal((view.match(/data-action="market-adjust"/g)||[]).length,m.offers.length);
+assert.equal(JSON.stringify(d),initial,'render is read-only');
+d=marketAdd(d,'notebook-a',1);
+d=marketAdd(d,'notebook-b',1);
+assert.equal(marketCalc(m.id,d.cart).total,25);
+d=marketAdd(d,'notebook-a',-1);
+d=marketAdd(d,'pencil-b',1);
+d=marketAdd(d,'pencil-b',1);
+assert.equal(marketAdd(d,'pencil-b',1),null,'stock limit');
+assert.equal(marketCalc(m.id,d.cart).total,19);
+assert.equal(marketCalc(m.id,d.cart).remaining,21);
+assert(marketCalc(m.id,d.cart).needsMet);
+assert.deepEqual(validateMarketDraft(d),d);
+view=html(m,d);
+assert(view.includes('data-compare-item="pencil"'));
+assert(view.includes('かごに2個'));
+assert(!html(MARKETS[0],marketDraft(MARKETS[0].id)).includes('market-compare-shelf'));
+console.log('RC59: paired shelf, canonical offer IDs, price, quantity, save compatibility');
