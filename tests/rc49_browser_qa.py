@@ -505,6 +505,46 @@ def run(profile, site=ROOT):
             equal(page.evaluate("(k)=>localStorage.getItem(k)",PASS_KEY),passport_raw,"collection read-only")
             equal(state(),saved_before_journey,"collection preserves primary key")
             screen("11j-learning-passport")
+            # Browser mocks check the speech contract, not real hardware audio quality.
+            speech_context=browser.new_context(**options,reduced_motion="reduce",locale="ja-JP",service_workers="block")
+            speech_context.add_init_script("""()=>{
+              const calls=[];let local=false;
+              Object.defineProperty(window,'qaSpeech',{value:{calls,setLocal(v){local=v;}}});
+              Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
+                getVoices:()=>[{lang:'ja-JP',localService:false},...(local?[{lang:'ja-JP',localService:true}]:[])],
+                cancel:()=>calls.push({kind:'cancel'}),
+                speak:u=>calls.push({kind:'speak',text:u.text,local:u.voice.localService,lang:u.lang})
+              }});
+              Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class{constructor(text){this.text=text;}}});
+            }""")
+            main_page=page
+            page=speech_context.new_page()
+            page.on("pageerror",lambda e: errors.append(str(e)))
+            for name,entry,ready,transition in [
+                ("journey","city-journey.html",'[data-journey-scenario="normal"]','[data-journey-scenario="normal"]'),
+                ("job","city-lab.html?mode=job",'[data-job-id="shop"]','[data-job-id="shop"]'),
+                ("free","city-free.html",'[data-free-scenario="normal"]','[data-free-scenario="normal"]'),
+                ("story","learning-stories.html?grade=p1",'[data-learning-chapter]','[data-learning-answer="6"]'),
+                ("passport","passport.html",'[data-passport-id="market"]','[data-passport-filter="open"]'),
+            ]:
+                page.goto(url+entry,wait_until="domcontentloaded")
+                loc(ready).wait_for()
+                press('[data-local-read]')
+                assert "日本語音声" in loc('[data-local-reading-status]').inner_text()
+                assert not page.evaluate("qaSpeech.calls.some(c=>c.kind==='speak')")
+                page.evaluate("qaSpeech.setLocal(true)")
+                press('[data-local-read]')
+                spoken=page.evaluate("qaSpeech.calls.filter(c=>c.kind==='speak').at(-1)")
+                assert spoken["local"] and spoken["lang"]=="ja-JP" and spoken["text"]
+                press('[data-local-stop]')
+                assert "停止" in loc('[data-local-reading-status]').inner_text()
+                press('[data-local-read]')
+                press(transition)
+                equal(page.evaluate("qaSpeech.calls.at(-1).kind"),"cancel","speech stops on redraw "+name)
+                screen("11k-reading-"+name)
+            speech_context.close()
+            page=main_page
+            equal(state(),saved_before_journey,"speech mock context cannot alter learner records")
             for filename, selector in [
                 ("glossary.html", ".word-card"),
                 ("research.html", ".research-topic-card"),
@@ -601,7 +641,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.78" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.80" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -794,6 +834,8 @@ def run(profile, site=ROOT):
             equal(loc('[data-passport-id="job-shop"]').get_attribute("data-passport-state"),"earned","offline stamp")
             equal(page.evaluate("(k)=>localStorage.getItem(k)",PASS_KEY),passport_raw,"offline passport read-only")
             equal(state(),saved,"offline passport primary records unchanged")
+            press('[data-local-stop]')
+            assert "停止" in loc('[data-local-reading-status]').inner_text()
             screen("23-offline-passport")
             print(json.dumps({"profile": profile, "passed": completed, "cache_identity": cache_info["cache"]}, ensure_ascii=False))
         except Exception:
