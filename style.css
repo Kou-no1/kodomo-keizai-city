@@ -293,3 +293,43 @@ body[data-screen$="-result"] .shop-stats strong,body[data-screen$="-result"] .ma
 .market-compare-options.market-compare-single .market-pick{grid-column:1}
 .contrast .market-compare-group{background:#fff;color:#000;border:2px solid #000}
 @media(max-width:360px){.market-compare-group{padding:5px}.market-compare-options{gap:5px}.market-compare-options .market-add-caption{font-size:.75rem}}
+
+/* RC60–64 visual forecasts, one scale per comparison, text survives high contrast. */
+.experience-card{min-width:0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:inherit;margin:8px 0 12px}
+.experience-card h3{font-size:1.08rem;margin:0 0 5px}
+.experience-subtitle{font-size:.85rem;line-height:1.55;margin:6px 0;color:inherit}
+.experience-count{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;margin:8px 0;font-size:.92rem}
+.experience-count strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.experience-meter{display:block;grid-column:1/-1;min-width:0;width:100%;height:12px;background:#e5e7e3;border:1px solid #b5c2b8;border-radius:8px;overflow:hidden}
+.experience-meter i{height:100%;display:block;background:#31674e}
+.experience-meter.demand i,.experience-meter.before i{background:#97621f}
+.experience-meter.stock i{background:#48738d}
+.experience-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+.experience-metrics>div{min-width:0;display:grid;justify-items:start;gap:4px;padding:8px;border:1px solid var(--line);border-radius:9px}
+.experience-metrics small{font-size:.8rem;overflow-wrap:anywhere}
+.experience-metrics strong{font-size:1.15rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.experience-metrics img{width:48px;height:48px;object-fit:contain}
+.experience-total{font-weight:800;margin:7px 0;overflow-wrap:anywhere}
+.experience-stack{height:22px;display:flex;overflow:hidden;border:1px solid #596e61;border-radius:7px;background:#e4e8df;margin:10px 0}
+.experience-stack>span{flex:none;height:100%;border-right:1px solid white}
+.civic-stack-school{background:#346c8e}.civic-stack-health{background:#8d477a}.civic-stack-roads{background:#896022}.civic-stack-water{background:#276d65}.civic-stack-culture{background:#614f96}.civic-stack-left{background:#a2afa0}
+.experience-legend{display:grid;gap:5px;font-size:.84rem}
+.experience-legend>span{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.route-outcome{display:grid;gap:4px;width:100%;text-align:left;font-size:.78rem;line-height:1.4;border-top:1px solid currentColor;padding-top:7px;margin-top:4px}
+.route-outcome>span{display:flex;justify-content:space-between;align-items:baseline;gap:4px;flex-wrap:wrap}
+.route-outcome b{white-space:nowrap}
+.cycle-balance-key{display:flex;gap:12px;font-size:.83rem;font-weight:800;margin:7px 0}
+.cycle-balance-key span:before{content:"";display:inline-block;width:13px;height:10px;border:1px solid currentColor;background:#97621f;margin-right:5px}
+.cycle-balance-key span+span:before{background:#31674e}
+.cycle-balance-row{display:grid;grid-template-columns:44px minmax(58px,.7fr) minmax(0,2fr) auto;gap:7px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:.88rem}
+.cycle-balance-row img{width:44px;height:44px;object-fit:contain}
+.cycle-balance-bars{display:grid;gap:4px}
+.cycle-balance-bars>span{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.cycle-balance-bars .experience-meter{grid-column:auto;height:10px}
+.cycle-balance-delta{white-space:nowrap;font-variant-numeric:tabular-nums}
+.contrast .experience-card,.contrast .experience-metrics>div,.contrast .experience-meter,.contrast .experience-stack{background:#fff;color:#000;border:2px solid #000}
+.contrast .experience-meter i,.contrast .cycle-balance-key span+span:before{background:#000}
+.contrast .experience-meter.before i,.contrast .cycle-balance-key span:before{background:repeating-linear-gradient(135deg,#000 0 2px,#fff 2px 4px)}
+.contrast .experience-stack>span{background:repeating-linear-gradient(135deg,#000 0 3px,#fff 3px 6px);border-right:2px solid #000}
+.contrast .experience-stack>.civic-stack-left{background:#fff}
+@media(max-width:420px){.experience-card{padding:9px}.cycle-balance-row{grid-template-columns:34px minmax(0,1fr) auto;gap:4px}.cycle-balance-row img{width:34px;height:34px}.cycle-balance-bars{grid-column:2/4;grid-row:2}.cycle-balance-delta{grid-column:3;grid-row:1}.route-outcome{font-size:.76rem}}

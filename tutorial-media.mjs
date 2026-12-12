@@ -11,6 +11,9 @@ export function tutorialMedia(catalog,manifest){
   out.set(row.id,Object.freeze({...row,status:manifest.status}));
  }
  // Catalog controls whether a video is approved for the current UI. Old media remains intact.
- for(const row of catalog)if(row.media?.status==='needs-review')out.delete(row.id);
+ for(const row of catalog){
+  const expected=manifest.status==='preview'?'preview':'approved';
+  if(row.media?.status!==expected)out.delete(row.id);
+ }
  return out;
 }

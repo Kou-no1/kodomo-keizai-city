@@ -1,3 +1,4 @@
+import {routeOutcomeView} from './experience-visual.mjs';
 // RC46: visual allocations and trace of canonical cargo positions. No new save schema.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function budgetTokens(n){
@@ -18,10 +19,10 @@ export function orderBoard(d,orders,canAdjust){
  const next=orders[i+1],prev=orders[i-1],img='<img src="assets/products/rice.webp" alt="" width="76" height="76" data-path-art draggable="false">';
  return `<div class="cargo-order-board"><button type="button" class="cargo-order-source" data-action="logistics-adjust" data-key="order" data-by="${next??n}" data-cargo-source="order" draggable="${next!==undefined&&canAdjust(next)}" ${next===undefined||!canAdjust(next)?'disabled':''} aria-label="原料を4袋分追加">${img}<strong>原料 4袋分</strong><b>${n===hi?'注文上限':'＋ 注文する'}</b></button><div class="cargo-order-tray" data-cargo-drop="order"><div class="cargo-order-title"><h3>注文かご</h3><strong>${n}袋分</strong></div><div class="cargo-order-pieces">${Array.from({length:hi/4},(_,j)=>j<n/4?`<button type="button" class="cargo-order-piece" data-action="logistics-adjust" data-key="order" data-by="${prev??n}" data-cargo-piece="${j+1}" ${prev===undefined||!canAdjust(prev)?'disabled':''} aria-label="注文から4袋分戻す">${img}<span>4袋分</span></button>`:'<span class="cargo-order-empty" aria-hidden="true"></span>').join('')}</div><p>${n===lo?'最小注文は4袋分':'かごの原料を押すと4袋分戻せるよ'}</p></div></div>`;
 }
-export function routeBoard(d,s,r,routes,canAdjust){
+export function routeBoard(d,s,r,routes,canAdjust,outcomeFor=null){
  return `<div class="cargo-route-choices" role="group" aria-label="配送便を選ぶ">${routes.map(route=>{
   const f=s.freight[d.plan.origin][route.id],on=d.plan.route===route.id;
-  return `<button type="button" class="cargo-route-choice" data-action="logistics-adjust" data-key="route" data-by="${esc(route.id)}" aria-pressed="${on}" ${canAdjust(route.id)?'':'disabled'}><span class="cargo-truck-icon" aria-hidden="true">${esc(route.icon)}</span><strong>${esc(route.name)}</strong><span>最大 ${f.cap}袋 · 運賃 ${f.fee}C／袋</span>${on?'<b>✓ 選択中</b>':''}</button>`;
+  return `<button type="button" class="cargo-route-choice" data-action="logistics-adjust" data-key="route" data-by="${esc(route.id)}" aria-pressed="${on}" ${canAdjust(route.id)?'':'disabled'}><span class="cargo-truck-icon" aria-hidden="true">${esc(route.icon)}</span><strong>${esc(route.name)}</strong><span>最大 ${f.cap}袋 · 運賃 ${f.fee}C／袋</span>${outcomeFor?routeOutcomeView(outcomeFor(route.id)):''}${on?'<b>✓ 選択中</b>':''}</button>`;
  }).join('')}</div><div class="cargo-truck-preview"><h3>積み込める数（予定）</h3><div class="cargo-truck-body"><div class="cargo-truck-load" aria-label="${r.shipped}袋積載予定、上限${s.freight[d.plan.origin][d.plan.route].cap}袋">${Array.from({length:s.freight[d.plan.origin][d.plan.route].cap},(_,i)=>i<r.shipped?'<span class="cargo-load-piece"><img src="assets/products/rice.webp" alt="" width="50" height="50" data-path-art></span>':'<span class="cargo-load-empty" aria-hidden="true"></span>').join('')}</div><span class="cargo-cab" aria-hidden="true">🚚</span></div><div class="cargo-truck-caption"><strong>${r.shipped} / ${s.freight[d.plan.origin][d.plan.route].cap} 袋</strong><span>工場に残る予定 ${r.factoryLeft}袋</span></div></div>`;
 }
 export function cargoStage(r,step){

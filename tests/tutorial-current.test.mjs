@@ -13,3 +13,10 @@ assert.equal(tutorialMedia(ready,{...manifest,videos:manifest.videos.slice(1)}),
 assert(catalog[0].steps.some(x=>x.caption.includes('おつりトレーに10C')));
 assert(catalog[0].steps.some(x=>x.caption.includes('イラストを押して')));
 console.log('Current tutorial text and release-specific media policy verified');
+
+const preview={...manifest,status:'preview'};
+const previewCatalog=catalog.map(x=>({...x,media:{status:'preview'}}));
+assert.equal(tutorialMedia(catalog,preview).size,0,'review-required remains blocked');
+assert.equal(tutorialMedia(ready,preview).size,0,'preview cannot masquerade as approved');
+assert.equal(tutorialMedia(previewCatalog,manifest).size,0,'old reviewed video cannot enter preview');
+assert.equal(tutorialMedia(previewCatalog,preview).size,3,'explicit preview only');

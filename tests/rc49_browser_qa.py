@@ -184,6 +184,11 @@ def run(profile, site=ROOT):
             enter("shop-menu", "shop-start", "stationery", ".shop-shelf-grid")
             press(".shop-supply-item")
             equal(state()["store"]["draft"]["plan"]["qty"], 1, "stock add")
+            equal(loc("[data-shop-forecast]").get_attribute("data-sold"), "1", "forecast stock bound")
+            equal(loc("[data-shop-forecast]").get_attribute("data-sales"), "6", "forecast revenue")
+            click_action("shop-adjust", '[data-key="price"][data-by="1"]')
+            equal(loc("[data-shop-forecast]").get_attribute("data-sales"), "7", "price change updates forecast")
+            click_action("shop-adjust", '[data-key="price"][data-by="-1"]')
             press(".shop-new")
             equal(state()["store"]["draft"]["plan"]["qty"], 0, "stock remove")
             press(".shop-supply-item")
@@ -196,6 +201,8 @@ def run(profile, site=ROOT):
             for repeat in range(3):
                 press('.bank-coin[data-bank-token^="wallet-"][data-by="5"]')
                 expect_owned_gesture(["bank","draft","plan","transfer"],5,f"bank deposit {repeat+1}")
+                equal(loc("[data-bank-preview]").get_attribute("data-deposit"), "5", "preview savings")
+                equal(loc("[data-bank-preview]").get_attribute("data-total"), "48", "transfer conserves total")
                 press('.bank-coin[data-bank-token^="bank-"][data-by="-5"]')
                 expect_owned_gesture(["bank","draft","plan","transfer"],0,f"bank withdrawal {repeat+1}")
             press('[data-spend-add]')
@@ -206,6 +213,8 @@ def run(profile, site=ROOT):
             enter("mayor-menu", "mayor-start", "everyday", ".civic-board")
             press('[data-civic-add="school"]')
             equal(state()["mayor"]["draft"]["plan"]["allocations"]["school"], 4, "allocation")
+            equal(loc("[data-civic-preview]").get_attribute("data-allocated"), "4", "allocation summary")
+            equal(loc("[data-civic-preview]").get_attribute("data-remaining"), "32", "remaining city budget")
             press('[data-civic-token^="school-"]')
             expect_owned_gesture(["mayor","draft","plan","allocations","school"],0,"return budget")
             screen("06-mayor")
@@ -214,6 +223,15 @@ def run(profile, site=ROOT):
             equal(state()["logistics"]["draft"]["plan"]["order"], 20, "cargo order")
             press(".cargo-order-piece")
             equal(state()["logistics"]["draft"]["plan"]["order"], 16, "cargo remove")
+            equal(page.locator("[data-route-outcome]").count(), 2, "both route previews")
+            previous_route = state()["logistics"]["draft"]["plan"]["route"]
+            alternative = "direct" if previous_route == "shared" else "shared"
+            option = loc(f'.cargo-route-choice[data-by="{alternative}"]')
+            shipped = option.locator("[data-route-outcome]").get_attribute("data-shipped")
+            press(f'.cargo-route-choice[data-by="{alternative}"]')
+            equal(state()["logistics"]["draft"]["plan"]["route"], alternative, "route selected")
+            equal(loc(".cargo-truck-load").locator(".cargo-load-piece").count(), int(shipped), "same route forecast and truck")
+            press(f'.cargo-route-choice[data-by="{previous_route}"]')
             click_action("logistics-advance")
             loc('[data-cargo-step="next"]').wait_for(state="visible")
             snapshot = state()["logistics"]["draft"]
@@ -239,6 +257,11 @@ def run(profile, site=ROOT):
             snapshot = state()["cycle"]["draft"]
             press('[data-cycle-trace-action="next"]')
             equal(state()["cycle"]["draft"], snapshot, "cycle playback read-only")
+            loc('summary:has-text("今日の7つの残高をくらべる")').click()
+            equal(loc("[data-cycle-balances]").get_attribute("data-before-total"), "300", "opening money")
+            equal(loc("[data-cycle-balances]").get_attribute("data-after-total"), "300", "closing money")
+            equal(page.locator("[data-balance-place]").count(), 7, "seven accounts")
+            equal(state()["cycle"]["draft"], snapshot, "balance comparison read-only")
             screen("09-cycle")
             enter("story-menu", "story-start", "bread-price", ".story-unopened")
             click_action("story-visit", '[data-id="cost"]')
@@ -380,7 +403,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.59" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.66" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
