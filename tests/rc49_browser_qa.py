@@ -650,7 +650,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.88" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.89" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -883,9 +883,17 @@ def run(profile, site=ROOT):
             equal(state(),saved,"print and QR preview do not alter primary history")
             screen("24-offline-pack-sample")
             page.goto(url+"shop-pack.html",wait_until="domcontentloaded")
-            loc('[data-shop-pack-preparing]').wait_for()
+            loc('[data-shop-pack-preparing],[data-shop-pack-purchase]').wait_for()
             equal(page.locator('[data-shop-pack-topic]').count(),10,"second pack topic count")
-            assert page.locator('[data-shop-pack-purchase]').count()==0
+            offer=page.evaluate("async()=>{const m=await import('./shop-pack-model.mjs');return {status:m.SHOP_PACK.status,offer:m.shopPurchaseInfo()};}")
+            if offer["status"]=="published":
+                assert offer["offer"]
+                button=loc('[data-shop-pack-purchase]')
+                equal(button.get_attribute("href"),offer["offer"]["url"],"verified product article URL")
+                assert f"{offer['offer']['price']:,}円" in button.inner_text()
+            else:
+                assert offer["offer"] is None
+                assert page.locator('[data-shop-pack-purchase]').count()==0
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
             press('a[href="shop-pack-sample.html"]')
             loc('[data-shop-sample-worksheet]').wait_for()
@@ -898,10 +906,18 @@ def run(profile, site=ROOT):
             equal(state(),saved,"second pack leaves primary history unchanged")
             screen("25-offline-shop-pack-sample")
             page.goto(url+"class-pack.html",wait_until="domcontentloaded")
-            loc('[data-class-pack-preparing]').wait_for()
+            loc('[data-class-pack-preparing],[data-class-pack-purchase]').wait_for()
             equal(page.locator('[data-class-pack-topic]').count(),8,"third pack topic count")
             equal(page.locator('[data-class-pack-role]').count(),7,"seven roles")
-            assert page.locator('[data-class-pack-purchase]').count()==0
+            offer=page.evaluate("async()=>{const m=await import('./class-pack-model.mjs');return {status:m.CLASS_PACK.status,offer:m.classPurchaseInfo()};}")
+            if offer["status"]=="published":
+                assert offer["offer"]
+                button=loc('[data-class-pack-purchase]')
+                equal(button.get_attribute("href"),offer["offer"]["url"],"verified product article URL")
+                assert f"{offer['offer']['price']:,}円" in button.inner_text()
+            else:
+                assert offer["offer"] is None
+                assert page.locator('[data-class-pack-purchase]').count()==0
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
             press('a[href="class-pack-sample.html"]')
             loc('[data-class-sample-worksheet]').wait_for()

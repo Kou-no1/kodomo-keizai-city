@@ -1,6 +1,20 @@
 {
-  "status": "preparing",
-  "price": null,
-  "noteUrl": "",
-  "publicationReview": null
+  "S09-PACK-01": {
+    "status": "preparing",
+    "price": null,
+    "noteUrl": "",
+    "publicationReview": null
+  },
+  "S09-PACK-02": {
+    "status": "preparing",
+    "price": null,
+    "noteUrl": "",
+    "publicationReview": null
+  },
+  "S09-PACK-03": {
+    "status": "preparing",
+    "price": null,
+    "noteUrl": "",
+    "publicationReview": null
+  }
 }

@@ -4,7 +4,7 @@ import {PACK_REVISION} from '../learning-pack-model.mjs';
 assert.equal(SHOP_TOPICS.length,10);
 assert.equal(new Set(SHOP_TOPICS.map(x=>x[0])).size,10);
 assert.equal(SHOP_PACK.pages,19);
-assert.equal(shopPurchaseInfo(),null);
+if(SHOP_PACK.status==='published')assert(shopPurchaseInfo());else assert.equal(shopPurchaseInfo(),null);
 assert.deepEqual(shopSample().map(x=>[x.a,x.b]),[[3,6],[4,1],[18,36],[5,14],[65,74]]);
 const config={status:'published',price:780,noteUrl:'https://note.com/manabitane_jp/n/n123456789abc',publicationReview:{checkedOn:'2026-12-13',articleConfirmed:true,priceConfirmed:true,paidAttachmentConfirmed:true,attachmentRevision:SHOP_PACK.revision}};
 assert(shopPurchaseInfo(config));

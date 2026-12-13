@@ -13,7 +13,7 @@ const sample=classSample();
 assert.deepEqual(sample.transactions.map(t=>t.n),[6,12,24,6]);
 assert.deepEqual(Object.fromEntries(sample.rows.map(r=>[r.id,r.end])),{farm:36,factory:47,carrier:31,shop:35,home:76,city:25,bank:50});
 assert.equal(sample.total,300);
-assert.equal(classPurchaseInfo(),null);
+if(CLASS_PACK.status==='published')assert(classPurchaseInfo());else assert.equal(classPurchaseInfo(),null);
 const config={status:'published',price:1480,noteUrl:'https://note.com/manabitane_jp/n/n123456789abc',publicationReview:{checkedOn:'2026-12-13',articleConfirmed:true,priceConfirmed:true,paidAttachmentConfirmed:true,attachmentRevision:CLASS_PACK.revision}};
 assert(classPurchaseInfo(config));
 for(const attachmentRevision of [SHOP_PACK.revision,PACK_REVISION])assert.equal(classPurchaseInfo({...config,publicationReview:{...config.publicationReview,attachmentRevision}}),null);
