@@ -650,7 +650,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.87" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.88" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -897,6 +897,24 @@ def run(profile, site=ROOT):
                 assert len(re.findall(rb"/Type\s*/Page\b",pdf))==2,"shop sample exactly two A4 pages"
             equal(state(),saved,"second pack leaves primary history unchanged")
             screen("25-offline-shop-pack-sample")
+            page.goto(url+"class-pack.html",wait_until="domcontentloaded")
+            loc('[data-class-pack-preparing]').wait_for()
+            equal(page.locator('[data-class-pack-topic]').count(),8,"third pack topic count")
+            equal(page.locator('[data-class-pack-role]').count(),7,"seven roles")
+            assert page.locator('[data-class-pack-purchase]').count()==0
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
+            press('a[href="class-pack-sample.html"]')
+            loc('[data-class-sample-worksheet]').wait_for()
+            equal(page.locator('.pack-print-sheet').count(),2,"class sample sections")
+            equal(page.locator('#class-sample-transactions tr').count(),4,"sample transactions")
+            equal(page.locator('#class-sample-answers tr').count(),8,"sample answer rows")
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
+            if profile=="desktop":
+                pdf=page.pdf(path=str(output/"class-sample-print.pdf"),format="A4",prefer_css_page_size=True,print_background=True)
+                assert len(re.findall(rb"/Type\s*/Page\b",pdf))==2,"class sample exactly two A4 pages"
+                assert b'https://manabitane.jp/kodomo-keizai-city/city-free.html' in pdf
+            equal(state(),saved,"third pack leaves primary history unchanged")
+            screen("26-offline-class-pack-sample")
             print(json.dumps({"profile": profile, "passed": completed, "cache_identity": cache_info["cache"]}, ensure_ascii=False))
         except Exception:
             try: page.screenshot(path=str(output / "failure.png"), full_page=True)
