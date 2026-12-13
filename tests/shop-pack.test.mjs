@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {SHOP_PACK,SHOP_TOPICS,shopSample,shopPurchaseInfo} from '../shop-pack-model.mjs';
+import {PACK_REVISION} from '../learning-pack-model.mjs';
+assert.equal(SHOP_TOPICS.length,10);
+assert.equal(new Set(SHOP_TOPICS.map(x=>x[0])).size,10);
+assert.equal(SHOP_PACK.pages,19);
+assert.equal(shopPurchaseInfo(),null);
+assert.deepEqual(shopSample().map(x=>[x.a,x.b]),[[3,6],[4,1],[18,36],[5,14],[65,74]]);
+const config={status:'published',price:780,noteUrl:'https://note.com/manabitane_jp/n/n123456789abc',publicationReview:{checkedOn:'2026-12-13',articleConfirmed:true,priceConfirmed:true,paidAttachmentConfirmed:true,attachmentRevision:SHOP_PACK.revision}};
+assert(shopPurchaseInfo(config));
+assert.equal(shopPurchaseInfo({...config,publicationReview:{...config.publicationReview,attachmentRevision:PACK_REVISION}}),null);
+assert.equal(shopPurchaseInfo({...config,status:'paused'}),null);
+assert.equal(shopPurchaseInfo({...config,price:null}),null);
+console.log('Second pack: independent purchase gate, 10 topics, real free sample model checked');

@@ -650,7 +650,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.86" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.87" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -882,6 +882,21 @@ def run(profile, site=ROOT):
                 assert official_w01.encode("ascii") in pdf,"official W01 PDF annotation missing"
             equal(state(),saved,"print and QR preview do not alter primary history")
             screen("24-offline-pack-sample")
+            page.goto(url+"shop-pack.html",wait_until="domcontentloaded")
+            loc('[data-shop-pack-preparing]').wait_for()
+            equal(page.locator('[data-shop-pack-topic]').count(),10,"second pack topic count")
+            assert page.locator('[data-shop-pack-purchase]').count()==0
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
+            press('a[href="shop-pack-sample.html"]')
+            loc('[data-shop-sample-worksheet]').wait_for()
+            equal(page.locator('.pack-print-sheet').count(),2,"shop sample two sections")
+            equal(page.locator('#shop-sample-answers tr').count(),5,"sample answer rows")
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
+            if profile=="desktop":
+                pdf=page.pdf(path=str(output/"shop-sample-print.pdf"),format="A4",prefer_css_page_size=True,print_background=True)
+                assert len(re.findall(rb"/Type\s*/Page\b",pdf))==2,"shop sample exactly two A4 pages"
+            equal(state(),saved,"second pack leaves primary history unchanged")
+            screen("25-offline-shop-pack-sample")
             print(json.dumps({"profile": profile, "passed": completed, "cache_identity": cache_info["cache"]}, ensure_ascii=False))
         except Exception:
             try: page.screenshot(path=str(output / "failure.png"), full_page=True)

@@ -1,4 +1,4 @@
-"""RC86: static module/HTML closure and release boundary. No deployment."""
+"""RC87: static module/HTML closure and release boundary. No deployment."""
 import argparse
 import re
 from pathlib import Path
@@ -18,8 +18,8 @@ def audit(site):
     site=site.resolve()
     sw=(site/'sw.js').read_text(encoding='utf-8')
     core=(site/'core.mjs').read_text(encoding='utf-8')
-    assert "const RELEASE='1.0.0-rc.86';" in sw
-    assert "export const VERSION = '1.0.0-rc.86'" in core
+    assert "const RELEASE='1.0.0-rc.87';" in sw
+    assert "export const VERSION = '1.0.0-rc.87'" in core
     assert "export const STORAGE_KEY = 'manabitane.s09.economy-city.v1'" in core
     assert not (site/'REVIEW_ONLY.json').exists()
     cached={x for x in re.findall(r"""["']\./([^"']*)["']""",sw) if x}
@@ -29,7 +29,7 @@ def audit(site):
         refs=[]
         if path.suffix=='.mjs':
             refs=re.findall(r"""(?:\bfrom\s*|\bimport\s*)['"](\./[^'"]+)['"]""",path.read_text(encoding='utf-8'))
-        elif rel in (*SCREENS,'learning-pack.html','learning-pack-sample.html'):
+        elif rel in (*SCREENS,'learning-pack.html','learning-pack-sample.html','shop-pack.html','shop-pack-sample.html'):
             parser=Refs();parser.feed(path.read_text(encoding='utf-8'));refs=parser.refs
         for ref in refs:
             p=urlsplit(ref)
@@ -42,6 +42,6 @@ def audit(site):
         data=(site/rel).read_text(encoding='utf-8')
         assert data.count('data-local-read>')==1 and data.count('data-local-stop>')==1,rel
         assert 'data-local-reading-status' in data and 'aria-live="polite"' in data,rel
-    print('RC86 static offline dependencies and release boundary:',len(cached),'files')
+    print('RC87 static offline dependencies and release boundary:',len(cached),'files')
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--site',type=Path,default=ROOT);a=p.parse_args();audit(a.site)
