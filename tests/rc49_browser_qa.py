@@ -650,7 +650,7 @@ def run(profile, site=ROOT):
                 }));
                 return { cache: identity.cache, present };
             }""")
-            assert all(cache_info["present"]) and "rc.89" in cache_info["cache"], cache_info
+            assert all(cache_info["present"]) and "rc.90" in cache_info["cache"], cache_info
             saved = state()
             online_page = page
             if engine == "chromium":
@@ -931,6 +931,15 @@ def run(profile, site=ROOT):
                 assert b'https://manabitane.jp/kodomo-keizai-city/city-free.html' in pdf
             equal(state(),saved,"third pack leaves primary history unchanged")
             screen("26-offline-class-pack-sample")
+            page.goto(url+"pack-catalog.html",wait_until="domcontentloaded")
+            loc('[data-catalog-pack="S09-PACK-03"]').wait_for()
+            equal(page.locator('[data-catalog-pack]').count(),3,"three catalog products")
+            for path in ["learning-pack","shop-pack","class-pack"]:
+                assert page.locator(f'a[href="{path}.html"]').count()==1
+                assert page.locator(f'a[href="{path}-sample.html"]').count()==1
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
+            equal(state(),saved,"catalog leaves primary history unchanged")
+            screen("27-offline-pack-catalog")
             print(json.dumps({"profile": profile, "passed": completed, "cache_identity": cache_info["cache"]}, ensure_ascii=False))
         except Exception:
             try: page.screenshot(path=str(output / "failure.png"), full_page=True)
