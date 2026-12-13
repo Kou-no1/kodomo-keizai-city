@@ -13,6 +13,7 @@ const pause={...base,status:'paused'};
 assert.deepEqual(normalizeSale(base),base);
 assert.deepEqual(normalizeSale(pause),pause);
 assert.deepEqual(normalizeSale(actual),actual);
+assert.throws(()=>normalizeSale({...actual,publicationReview:{...actual.publicationReview,attachmentRevision:'S09-PACK-01-RC83-official-qr'}}),'superseded attachment revision must fail operator check');
 assert(purchaseInfo(normalizeSale(actual)));
 assert.equal(purchaseInfo(normalizeSale(pause)),null);
 for(const invalid of [null,{}, {...base,secret:'x'}, {...base,price:980}, {...pause,noteUrl:actual.noteUrl}, {...actual,price:null}, {...actual,noteUrl:'https://note.com/other/n/n123456789abc'}, {...actual,publicationReview:{...actual.publicationReview,paidAttachmentConfirmed:false}}, {...actual,publicationReview:{...actual.publicationReview,token:'secret'}}, {...actual,publicationReview:{...actual.publicationReview,checkedOn:'2026-02-30'}}])assert.throws(()=>normalizeSale(invalid));
